@@ -46,9 +46,7 @@ export default function Message({
               </p>
             </div>
           </div>
-          <div className="score">
-            {sentiment && <Score score={sentiment.score} />}
-          </div>
+          <div className="score">{sentiment && <Score score={sentiment.score} />}</div>
         </div>
         <div className="messageContent">
           <p>{content}</p>
