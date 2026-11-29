@@ -31,20 +31,22 @@ export default function Message({
       tabIndex={id ? -1 : undefined}
       className={`message ${className} flex scroll-mt-28 target:bg-base target:ring-2 target:ring-accent-blue focus-visible:outline-2 focus-visible:outline-accent-blue`}
     >
-      <div className="score">{sentiment && <Score score={sentiment.score} sentimentScale />}</div>
-      <div>
-        <div className="messageHeader">
-          <ProfileIcon name={name} />
-          <div>
-            <p className="text-lg font-bold">{name}</p>
-            <p className="text-sm text-secondary">
-              {time.toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-              })}
-            </p>
+      <div className="w-full">
+        <div className="messageHeader flex flex-row justify-between">
+          <div className="messageHeader">
+            <ProfileIcon name={name} />
+            <div>
+              <p className="text-lg font-bold">{name}</p>
+              <p className="text-sm text-secondary">
+                {time.toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                })}
+              </p>
+            </div>
           </div>
+          <div className="score">{sentiment && <Score score={sentiment.score} />}</div>
         </div>
         <div className="messageContent">
           <p>{content}</p>
