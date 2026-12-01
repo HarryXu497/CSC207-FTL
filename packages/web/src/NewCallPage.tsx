@@ -86,7 +86,7 @@ export default function NewCallPage() {
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">
-                  Transcript
+                  Transcript <span className="font-normal text-secondary">(JSON)</span>
                 </span>
                 <button
                   type="button"
