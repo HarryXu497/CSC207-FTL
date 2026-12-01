@@ -14,7 +14,7 @@ export default function NewCallPage() {
   const onFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
-        return;
+      return;
     }
 
     const reader = new FileReader();
@@ -110,7 +110,9 @@ export default function NewCallPage() {
                 rows={14}
                 className="rounded-lg border border-border bg-base px-3 py-2 text-sm font-mono focus:outline-none focus:border-secondary resize-y"
               />
-              <span className="text-xs text-secondary">Paste the transcript JSON or upload a .json file.</span>
+              <span className="text-xs text-secondary">
+                Paste the transcript JSON or upload a .json file.
+              </span>
               {error && (
                 <p role="alert" className="text-sm text-red-600">
                   {error}
