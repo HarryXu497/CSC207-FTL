@@ -75,7 +75,7 @@ export default function CallsPage() {
               <li key={call.id}>
                 <Link
                   to={`/calls/${encodeURIComponent(call.id)}`}
-                  className="block rounded-lg border-2 border-tertiary bg-card p-5 transition-colors hover:border-accent-blue focus-visible:outline-2 focus-visible:outline-accent-blue"
+                  className="block rounded-lg border border-border bg-card p-5 transition-colors hover:border-accent-blue focus-visible:outline-2 focus-visible:outline-accent-blue"
                 >
                   <h2 className="text-lg font-semibold">{call.topic}</h2>
                   <p className="mt-2">{call.customerName}</p>
