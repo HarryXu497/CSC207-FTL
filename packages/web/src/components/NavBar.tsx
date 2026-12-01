@@ -13,7 +13,8 @@ export default function NavBar({ className = '' }: NavBarProps) {
     <header className={`navBar ${className}`}>
       <div className="text-2xl font-bold px-6 py-4 align-left flex flex-row gap-8 items-center justify-between">
         <Link to="/calls" style={{ fontFamily: 'Montserrat, sans-serif' }}>
-          ReCall<span style={{ color: 'var(--color-brand)', fontSize: '1.5em', lineHeight: 0 }}>.</span>
+          ReCall
+          <span style={{ color: 'var(--color-brand)', fontSize: '1.5em', lineHeight: 0 }}>.</span>
         </Link>
         <nav aria-label="Main navigation" className="flex gap-1 text-sm font-medium">
           <Link to="/calls" className={isCallsActive ? 'navLinkActive' : 'navLinkInactive'}>
