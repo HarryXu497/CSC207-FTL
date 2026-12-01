@@ -11,7 +11,7 @@ export default function NavBar({ className = '' }: NavBarProps) {
 
   return (
     <header className={`navBar ${className}`}>
-      <div className="text-2xl font-bold p-4 align-left flex flex-row gap-8 items-center justify-between">
+      <div className="text-2xl font-bold px-6 py-4 align-left flex flex-row gap-8 items-center justify-between">
         <Link to="/calls" style={{ fontFamily: 'Montserrat, sans-serif' }}>
           ReCall<span style={{ color: 'var(--color-brand)', fontSize: '1.5em', lineHeight: 0 }}>.</span>
         </Link>
