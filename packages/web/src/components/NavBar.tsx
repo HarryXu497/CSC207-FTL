@@ -1,19 +1,23 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 type NavBarProps = {
   className?: string;
 };
 
 export default function NavBar({ className = '' }: NavBarProps) {
+  const { pathname } = useLocation();
+  const isImportActive = pathname === '/calls/new';
+  const isCallsActive = !isImportActive;
+
   return (
     <header className={`navBar ${className}`}>
       <div className="text-2xl font-bold p-4 align-left flex flex-row gap-8 items-center justify-between">
-        <Link to="/calls">ReCall</Link>
-        <nav aria-label="Main navigation" className="flex gap-4 text-sm font-medium">
-          <Link to="/calls" className="hover:underline">
+        <Link to="/calls" style={{ fontFamily: 'Montserrat, sans-serif' }}>ReCall</Link>
+        <nav aria-label="Main navigation" className="flex gap-1 text-sm font-medium">
+          <Link to="/calls" className={isCallsActive ? 'navLinkActive' : 'navLinkInactive'}>
             Calls
           </Link>
-          <Link to="/calls/new" className="hover:underline">
+          <Link to="/calls/new" className={isImportActive ? 'navLinkActive' : 'navLinkInactive'}>
             Import call
           </Link>
         </nav>
