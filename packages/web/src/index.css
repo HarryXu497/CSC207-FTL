@@ -8,7 +8,9 @@
   --color-primary: #2e2e2e;
   --color-secondary: #7b7c7e;
   --color-tertiary: #cdd2e0;
+  --color-border: #e8e1d8;
   --color-inverse: #ffffff;
+  --color-brand: #ff5a45;
   --color-accent-red: #f96c49;
   --color-accent-blue: #53a3f1;
   --color-score-great: #0dd3ff;
@@ -26,10 +28,10 @@
 
 @layer components {
   .card {
-    @apply bg-card border-1 border-tertiary;
+    @apply bg-card border border-tertiary;
   }
   .navBar {
-    @apply bg-header text-primary border-b-1 border-tertiary;
+    @apply bg-header text-primary border-b border-tertiary;
   }
   .navLinkActive {
     @apply bg-base rounded-lg px-3 py-1.5;
