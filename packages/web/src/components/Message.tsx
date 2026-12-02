@@ -41,7 +41,7 @@ export default function Message({
     <div
       id={id}
       tabIndex={id ? -1 : undefined}
-      className={`message ${className} flex scroll-mt-28 target:bg-base target:ring-2 target:ring-accent-blue focus-visible:outline-2 focus-visible:outline-accent-blue`}
+      className={`message ${name === 'customer' ? 'bg-base' : 'bg-inverse'} ${className} flex scroll-mt-28 target:bg-base target:ring-2 target:ring-accent-blue focus-visible:outline-2 focus-visible:outline-accent-blue`}
     >
       <div className="w-full">
         <div className="messageHeader flex flex-row justify-between">
