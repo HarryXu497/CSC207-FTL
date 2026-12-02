@@ -12,13 +12,6 @@ const accuracyBackgrounds: Record<AccuracyVerdict, string> = {
   not_verifiable: 'bg-score-ok',
 };
 
-const accuracyLabels: Record<AccuracyVerdict, string> = {
-  supported: 'Supported claim',
-  contradicted: 'Conflicted claim',
-  unsupported: 'Unsupported claim',
-  not_verifiable: 'Unverifiable claim',
-};
-
 type MessageProps = {
   id?: string;
   className?: string;

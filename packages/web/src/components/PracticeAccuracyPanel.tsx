@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { AccuracyVerdict, Message } from '@recall/server/entities';
 import type { AccuracyResponse } from '../api';
 import type { StoredBranchAnalysis } from '../useStoredBranchAnalysis';
@@ -14,18 +15,21 @@ interface PracticeAccuracyPanelProps {
   messages: Message[];
   revision: string;
   analysis: StoredBranchAnalysis<AccuracyResponse>;
+  sidebar?: boolean;
 }
 
 export default function PracticeAccuracyPanel({
   messages,
   revision,
   analysis,
+  sidebar = false,
 }: PracticeAccuracyPanelProps) {
   const accuracy = analysis.data?.accuracy;
   const messageCount = messages.length;
   const messagesById = new Map(
     messages.map((message, index) => [message.id, { message, number: index + 1 }]),
   );
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <section
@@ -81,7 +85,11 @@ export default function PracticeAccuracyPanel({
             </p>
           )}
           {accuracy.claims.length > 0 && (
-            <details className="mt-3">
+            <details
+              className="mt-3 lg:h-[25vh] lg:open:h-[calc(vh-15rem)] lg:overflow-y-auto"
+              open={sidebarOpen}
+              onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
+            >
               <summary className="cursor-pointer font-medium">
                 Claim feedback ({accuracy.claims.length})
               </summary>

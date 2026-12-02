@@ -105,7 +105,7 @@ export default function PracticeBranches({
       <details
         open={sidebarOpen}
         onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
-        className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto"
+        className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[23vh] lg:open:h-[calc(vh-8rem)] lg:overflow-y-auto"
       >
         <summary className="cursor-pointer font-medium">
           <span className="group-open:sr-only">Saved Practice Branches</span>
