@@ -20,7 +20,7 @@ function formatDate(dateStr: string): string | null {
   if (isNaN(date.getTime())) {
     return null;
   }
-  
+
   return date.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -82,7 +82,11 @@ export default function CallsPage() {
           </Link>
         </header>
 
-        {loading && <p role="status" className="text-sm text-secondary">Loading calls…</p>}
+        {loading && (
+          <p role="status" className="text-sm text-secondary">
+            Loading calls…
+          </p>
+        )}
 
         {error && (
           <div role="alert" className="rounded-lg border border-accent-red bg-card p-4 text-sm">
