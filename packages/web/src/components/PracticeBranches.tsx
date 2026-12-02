@@ -6,9 +6,14 @@ import { api } from '../api';
 interface PracticeBranchesProps {
   callId: string;
   currentBranchId?: string;
+  sidebar?: boolean;
 }
 
-export default function PracticeBranches({ callId, currentBranchId }: PracticeBranchesProps) {
+export default function PracticeBranches({
+  callId,
+  currentBranchId,
+  sidebar = false,
+}: PracticeBranchesProps) {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +72,9 @@ export default function PracticeBranches({ callId, currentBranchId }: PracticeBr
         </p>
       )}
       {!loading && !error && branches.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul
+          className={`grid gap-3 ${sidebar ? 'grid-cols-3 lg:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'}`}
+        >
           {branches.map((branch) => (
             <li key={branch.id}>
               <Link
