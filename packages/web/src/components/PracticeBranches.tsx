@@ -99,8 +99,10 @@ export default function PracticeBranches({
 
   if (sidebar && !loading && !error && branches.length > 0) {
     return (
-      <details className="rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto">
-        <summary className="cursor-pointer font-medium">Practice Branches</summary>
+      <details className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto">
+        <summary className="cursor-pointer font-medium">
+          <span className="group-open:sr-only">Saved Practice Branches</span>
+        </summary>
         {content}
       </details>
     );
