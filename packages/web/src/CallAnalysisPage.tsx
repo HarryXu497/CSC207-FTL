@@ -305,7 +305,6 @@ function CallDetails({ callId }: { callId: string }) {
                   messages={messages}
                   revision={revision}
                   analysis={accuracyAnalysis}
-                  sidebar
                 />
               </aside>
             </div>

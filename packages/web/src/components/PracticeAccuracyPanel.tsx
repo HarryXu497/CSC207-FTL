@@ -15,14 +15,12 @@ interface PracticeAccuracyPanelProps {
   messages: Message[];
   revision: string;
   analysis: StoredBranchAnalysis<AccuracyResponse>;
-  sidebar?: boolean;
 }
 
 export default function PracticeAccuracyPanel({
   messages,
   revision,
   analysis,
-  sidebar = false,
 }: PracticeAccuracyPanelProps) {
   const accuracy = analysis.data?.accuracy;
   const messageCount = messages.length;
