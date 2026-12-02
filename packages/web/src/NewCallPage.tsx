@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from './api';
+import DownloadIcon from './assets/download-simple.svg?react';
 import NavBar from './components/NavBar';
 
 export default function NewCallPage() {
@@ -93,6 +94,7 @@ export default function NewCallPage() {
                   onClick={() => fileInputRef.current?.click()}
                   className="flex items-center gap-1 text-xs text-primary hover:underline hover:cursor-pointer"
                 >
+                  <DownloadIcon width={12} height={12} />
                   Upload .json file
                 </button>
                 <input
