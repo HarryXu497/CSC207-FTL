@@ -109,7 +109,12 @@ export class LlmAccuracyAnalyzer implements AccuracyAnalyzer {
   ): Promise<ClaimResult> {
     const question = lastCustomerMessageBefore(messages, claim.messageIndex);
     const query = question ? `${question}\n${claim.text}` : claim.text;
-    const chunks = await this.retriever.search(query, this.options.chunksPerClaim);
+    let chunks: Document[] = [];
+    try {
+      chunks = await this.retriever.search(query, this.options.chunksPerClaim);
+    } catch (error) {
+      console.warn('Accuracy retrieval failed for claim; proceeding without evidence.', error);
+    }
     this.addCandidates(candidates, chunks);
 
     const base = { messageIndex: claim.messageIndex, text: claim.text };
@@ -175,9 +180,14 @@ export class LlmAccuracyAnalyzer implements AccuracyAnalyzer {
     candidates: Map<string, DocumentCandidate>,
   ) {
     const questions = customerTexts(messages).slice(0, this.options.maxQuestions);
-    const found = await mapLimit(questions, this.options.concurrency, (q) =>
-      this.retriever.search(q, this.options.chunksPerQuestion),
-    );
+    let found: Document[][] = [];
+    try {
+      found = await mapLimit(questions, this.options.concurrency, (q) =>
+        this.retriever.search(q, this.options.chunksPerQuestion),
+      );
+    } catch (error) {
+      console.warn('Accuracy retrieval failed for questions; skipping required-document check.', error);
+    }
     for (const chunks of found) {
       this.addCandidates(candidates, chunks);
     }
