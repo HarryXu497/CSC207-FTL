@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Branch } from '@recall/server/entities';
 import { api } from '../api';
+import ReloadIcon from '../assets/arrows-counter-clockwise.svg?react';
 
 interface PracticeBranchesProps {
   callId: string;
@@ -18,6 +19,7 @@ export default function PracticeBranches({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Reload this call's saved branches on entry or refresh, showing the newest first.
   useEffect(() => {
@@ -59,9 +61,10 @@ export default function PracticeBranches({
           type="button"
           onClick={refresh}
           disabled={loading}
+          aria-label="Refresh practice branches"
           className="text-sm font-medium underline disabled:opacity-50"
         >
-          Refresh branches
+          <ReloadIcon width={14} height={14} />
         </button>
       </div>
       {loading && <p role="status">Loading practice branches…</p>}
@@ -99,7 +102,11 @@ export default function PracticeBranches({
 
   if (sidebar && !loading && !error && branches.length > 0) {
     return (
-      <details className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto">
+      <details
+        open={sidebarOpen}
+        onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
+        className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto"
+      >
         <summary className="cursor-pointer font-medium">
           <span className="group-open:sr-only">Saved Practice Branches</span>
         </summary>
