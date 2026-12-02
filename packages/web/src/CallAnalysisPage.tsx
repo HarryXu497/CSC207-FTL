@@ -173,35 +173,40 @@ function CallDetails({ callId }: { callId: string }) {
                 </Link>
               )}
             </header>
-            <PracticeBranches callId={callId} />
-            {streamError && (
-              <p role="status" className="mb-3 text-secondary">
-                {streamError}
-              </p>
-            )}
-            {sentimentError && (
-              <p role="status" className="mb-3 text-secondary">
-                {sentimentError}
-              </p>
-            )}
-            {branchError && (
-              <p role="alert" className="mb-3">
-                {branchError}
-              </p>
-            )}
-            {messages.length === 0 ? (
-              <p className="rounded-lg border border-tertiary bg-card p-6">
-                No messages were saved for this call.
-              </p>
-            ) : (
-              <Conversation
-                messages={messages}
-                sentimentMap={sentimentMap}
-                title="Conversation"
-                onBranch={startBranch}
-                branchingMessageId={branchingMessageId}
-              />
-            )}
+            <div>
+              {streamError && (
+                <p role="status" className="mb-3 text-secondary">
+                  {streamError}
+                </p>
+              )}
+              {sentimentError && (
+                <p role="status" className="mb-3 text-secondary">
+                  {sentimentError}
+                </p>
+              )}
+              {branchError && (
+                <p role="alert" className="mb-3">
+                  {branchError}
+                </p>
+              )}
+              {messages.length === 0 ? (
+                <p className="rounded-lg border border-tertiary bg-card p-6">
+                  No messages were saved for this call.
+                </p>
+              ) : (
+                <Conversation
+                  messages={messages}
+                  sentimentMap={sentimentMap}
+                  title="Conversation"
+                  onBranch={startBranch}
+                  branchingMessageId={branchingMessageId}
+                />
+              )}
+              <details className="my-4 rounded-lg border border-tertiary bg-card p-4">
+                <summary className="cursor-pointer font-medium">Practice branch</summary>
+                <PracticeBranches callId={callId}/>
+              </details>
+            </div>
           </>
         )}
       </div>
