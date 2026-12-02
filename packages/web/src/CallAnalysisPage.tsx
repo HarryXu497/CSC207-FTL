@@ -139,7 +139,7 @@ function CallDetails({ callId }: { callId: string }) {
   return (
     <main className="min-h-screen w-full">
       <NavBar />
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="mx-auto max-w-screen-2xl px-2 py-6">
         <Link to="/calls" className="text-sm font-medium underline">
           ← All calls
         </Link>
@@ -173,38 +173,40 @@ function CallDetails({ callId }: { callId: string }) {
                 </Link>
               )}
             </header>
-            <div>
-              {streamError && (
-                <p role="status" className="mb-3 text-secondary">
-                  {streamError}
-                </p>
-              )}
-              {sentimentError && (
-                <p role="status" className="mb-3 text-secondary">
-                  {sentimentError}
-                </p>
-              )}
-              {branchError && (
-                <p role="alert" className="mb-3">
-                  {branchError}
-                </p>
-              )}
-              {messages.length === 0 ? (
-                <p className="rounded-lg border border-tertiary bg-card p-6">
-                  No messages were saved for this call.
-                </p>
-              ) : (
-                <Conversation
-                  messages={messages}
-                  sentimentMap={sentimentMap}
-                  title="Conversation"
-                  onBranch={startBranch}
-                  branchingMessageId={branchingMessageId}
-                />
-              )}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+              <div>
+                {streamError && (
+                  <p role="status" className="mb-3 text-secondary">
+                    {streamError}
+                  </p>
+                )}
+                {sentimentError && (
+                  <p role="status" className="mb-3 text-secondary">
+                    {sentimentError}
+                  </p>
+                )}
+                {branchError && (
+                  <p role="alert" className="mb-3">
+                    {branchError}
+                  </p>
+                )}
+                {messages.length === 0 ? (
+                  <p className="rounded-lg border border-tertiary bg-card p-6">
+                    No messages were saved for this call.
+                  </p>
+                ) : (
+                  <Conversation
+                    messages={messages}
+                    sentimentMap={sentimentMap}
+                    title="Conversation"
+                    onBranch={startBranch}
+                    branchingMessageId={branchingMessageId}
+                  />
+                )}
+              </div>
               <details className="my-4 rounded-lg border border-tertiary bg-card p-4">
                 <summary className="cursor-pointer font-medium">Practice branch</summary>
-                <PracticeBranches callId={callId}/>
+                <PracticeBranches callId={callId} />
               </details>
             </div>
           </>
