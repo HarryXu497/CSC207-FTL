@@ -63,55 +63,68 @@ export default function CallsPage() {
   return (
     <main className="min-h-screen w-full">
       <NavBar />
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mx-auto max-w-3xl px-8 py-8">
+        <header className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-semibold">Calls</h1>
-            <p className="mt-2 text-secondary">
-              Choose a call to review its conversation and practice a new response.
+            <h1 className="text-3xl font-bold font-[Montserrat]">Calls</h1>
+            <p className="mt-1 text-sm text-secondary">
+              Pick a call to review the conversation, then practice a better response.
             </p>
           </div>
           <Link
             to="/calls/new"
-            className="rounded-lg bg-primary px-4 py-2 font-medium text-inverse"
+            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-inverse shrink-0 transition-opacity hover:opacity-80"
           >
             Import call
           </Link>
         </header>
 
-        {loading && <p role="status">Loading calls…</p>}
+        {loading && <p role="status" className="text-sm text-secondary">Loading calls…</p>}
+
         {error && (
-          <div role="alert" className="rounded-lg border border-accent-red bg-card p-4">
+          <div role="alert" className="rounded-lg border border-accent-red bg-card p-4 text-sm">
             <p>{error}</p>
             <button type="button" onClick={retry} className="mt-2 font-medium underline">
               Try again
             </button>
           </div>
         )}
+
         {!loading && !error && calls.length === 0 && (
-          <p className="rounded-lg border border-tertiary bg-card p-6">
+          <p className="rounded-lg border border-border bg-card p-6 text-sm text-secondary">
             No calls yet. Import a conversation to get started.
           </p>
         )}
-        {!loading && !error && (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {calls.map((call) => (
-              <li key={call.id}>
-                <Link
-                  to={`/calls/${encodeURIComponent(call.id)}`}
-                  className="block rounded-lg border border-border bg-card p-5 transition-colors hover:border-accent-blue focus-visible:outline-2 focus-visible:outline-accent-blue"
-                >
-                  <h2 className="text-lg font-semibold">{call.topic}</h2>
-                  <p className="mt-2">{call.customerName}</p>
-                  <time dateTime={call.createdAt} className="mt-1 block text-sm text-secondary">
-                    {new Date(call.createdAt).toLocaleString()}
-                  </time>
-                  <span className="mt-4 block text-sm font-medium text-score-ok">
-                    Open conversation →
-                  </span>
-                </Link>
-              </li>
-            ))}
+
+        {!loading && !error && calls.length > 0 && (
+          <ul className="flex flex-col gap-3">
+            {calls.map((call) => {
+              const formatted = formatDate(call.createdAt);
+              return (
+                <li key={call.id} className="card rounded-xl px-4 py-3 flex items-center gap-4">
+                  <div className="flex items-center justify-center rounded-full bg-base w-10 h-10 text-sm font-semibold shrink-0">
+                    {getInitials(call.customerName)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold truncate">{call.topic}</p>
+                    <p className="text-sm text-secondary truncate">{call.customerName}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-sm text-secondary shrink-0">
+                    {formatted ? (
+                      <time dateTime={call.createdAt}>{formatted.replace(',', ' ·')}</time>
+                    ) : (
+                      <span className="italic">No date recorded</span>
+                    )}
+                  </div>
+                  <Link
+                    to={`/calls/${encodeURIComponent(call.id)}`}
+                    className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-inverse shrink-0 transition-opacity hover:opacity-80"
+                  >
+                    Practice
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
