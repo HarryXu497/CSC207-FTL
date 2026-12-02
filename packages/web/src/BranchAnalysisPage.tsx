@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { Branch, Message, SentimentScore } from '@recall/server/entities';
+import type { AccuracyVerdict, Branch, Message, SentimentScore } from '@recall/server/entities';
 import { api, type AccuracyResponse } from './api';
+import { accuracyVerdictsByMessageId } from './accuracyVerdicts';
 import Conversation from './components/Conversation';
 import NavBar from './components/NavBar';
 import PracticeReplyForm from './components/PracticeReplyForm';
@@ -55,6 +56,10 @@ function BranchDetails({ callId, branchId }: { callId: string; branchId: string 
     }
     return scores;
   }, [messages, sentiment.data]);
+  const accuracyVerdictByMessageId = useMemo(() => {
+    if (accuracy.analyzedRevision !== revision) return new Map<string, AccuracyVerdict>();
+    return accuracyVerdictsByMessageId(messages, accuracy.data?.accuracy);
+  }, [accuracy.analyzedRevision, accuracy.data, messages, revision]);
   // HTTP responses and the stream may deliver the same message; merge them by saved ID.
   function includeSavedMessages(saved: Message[]) {
     setMessages((current) => {
@@ -142,6 +147,7 @@ function BranchDetails({ callId, branchId }: { callId: string; branchId: string 
             <Conversation
               messages={messages}
               sentimentMap={sentimentMap}
+              accuracyVerdictByMessageId={accuracyVerdictByMessageId}
               title="Practice conversation"
               className="h-auto max-h-[60vh]"
               followLatest

@@ -3,16 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router';
 import Conversation from './components/Conversation';
 import NavBar from './components/NavBar';
 import PracticeBranches from './components/PracticeBranches';
-import type {
-  AccuracyVerdict,
-  Call,
-  Message,
-  MessageSentiment,
-  SentimentScore,
-} from '@recall/server/entities';
+import type { Call, Message, MessageSentiment, SentimentScore } from '@recall/server/entities';
 import { api, ApiError } from './api';
 import type { AccuracyResponse } from './api';
 import { useMessageStream } from './useMessageStream';
+import { accuracyVerdictsByMessageId } from './accuracyVerdicts';
 
 export default function CallAnalysisPage() {
   const { callId } = useParams();
@@ -84,33 +79,10 @@ function CallDetails({ callId }: { callId: string }) {
     return scores;
   }, [sentiments]);
 
-  const accuracyVerdictByMessageId = useMemo(() => {
-    const verdicts = new Map<string, AccuracyVerdict>();
-    const analyzedMessageIds = accuracy?.accuracy.messageIds;
-    if (
-      !analyzedMessageIds ||
-      analyzedMessageIds.length !== messages.length ||
-      !analyzedMessageIds.every((id, index) => id === messages[index]?.id)
-    ) {
-      return verdicts;
-    }
-
-    const priority: Record<AccuracyVerdict, number> = {
-      supported: 0,
-      not_verifiable: 1,
-      unsupported: 2,
-      contradicted: 2,
-    };
-    for (const claim of accuracy.accuracy.claims) {
-      const messageId = claim.messageId ?? analyzedMessageIds[claim.messageIndex];
-      if (messageId && priority[claim.verdict] > priority[verdicts.get(messageId) ?? 'supported']) {
-        verdicts.set(messageId, claim.verdict);
-      } else if (messageId && !verdicts.has(messageId)) {
-        verdicts.set(messageId, claim.verdict);
-      }
-    }
-    return verdicts;
-  }, [accuracy, messages]);
+  const accuracyVerdictByMessageId = useMemo(
+    () => accuracyVerdictsByMessageId(messages, accuracy?.accuracy),
+    [accuracy, messages],
+  );
 
   // Load the original call and transcript before enabling live message updates.
   useEffect(() => {
