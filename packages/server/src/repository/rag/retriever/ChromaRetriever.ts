@@ -26,7 +26,7 @@ export class ChromaRetriever implements Retriever {
    * @return Array of matched document objects
    */
   async search(query: string, limit = 5): Promise<Document[]> {
-    const collection = await this.client.getCollection({ name: this.collectionName });
+    const collection = await this.client.getOrCreateCollection({ name: this.collectionName });
     const embedding = await this.embeddings.embedQuery(query);
     const results = await collection.query({
       queryEmbeddings: [embedding],

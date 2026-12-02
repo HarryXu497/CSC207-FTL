@@ -47,7 +47,7 @@ describe('ChromaRetriever', () => {
     };
 
     const mockClient = {
-      getCollection: vi.fn().mockResolvedValue(mockCollection),
+      getOrCreateCollection: vi.fn().mockResolvedValue(mockCollection),
     };
     const embeddings = { embedQuery: vi.fn().mockResolvedValue([0.1, 0.2]) };
 
@@ -58,7 +58,7 @@ describe('ChromaRetriever', () => {
     );
     const results = await retriever.search('refund', 2);
 
-    expect(mockClient.getCollection).toHaveBeenCalledWith({ name: 'test-collection' });
+    expect(mockClient.getOrCreateCollection).toHaveBeenCalledWith({ name: 'test-collection' });
     expect(embeddings.embedQuery).toHaveBeenCalledExactlyOnceWith('refund');
     expect(mockCollection.query).toHaveBeenCalledWith({
       queryEmbeddings: [[0.1, 0.2]],
@@ -70,9 +70,9 @@ describe('ChromaRetriever', () => {
     ]);
   });
 
-  it('does not embed the query when the configured collection is missing', async () => {
+  it('does not embed the query when getOrCreateCollection rejects', async () => {
     const error = new Error('Collection not found');
-    const client = { getCollection: vi.fn().mockRejectedValue(error) };
+    const client = { getOrCreateCollection: vi.fn().mockRejectedValue(error) };
     const embeddings = { embedQuery: vi.fn() };
     const retriever = new ChromaRetriever(client as unknown as ChromaClient, embeddings);
 
