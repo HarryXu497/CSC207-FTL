@@ -1,12 +1,17 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import Card from './Card';
 import Message from './Message';
-import type { Message as MessageData, SentimentScore } from '@recall/server/entities';
+import type {
+  AccuracyVerdict,
+  Message as MessageData,
+  SentimentScore,
+} from '@recall/server/entities';
 import { messageAnchorId } from '../messageLinks';
 
 type ConversationProps = {
   messages: MessageData[];
   sentimentMap: Map<string, SentimentScore>;
+  accuracyVerdictByMessageId?: Map<string, AccuracyVerdict>;
   title: string;
   className?: string;
   onBranch?: (messageId: string) => void;
@@ -18,6 +23,7 @@ type ConversationProps = {
 export default function Conversation({
   messages,
   sentimentMap,
+  accuracyVerdictByMessageId,
   title,
   className = '',
   onBranch,
@@ -105,6 +111,7 @@ export default function Conversation({
               time={new Date(message.createdAt)}
               content={message.content}
               sentiment={sentimentMap.get(message.id)}
+              accuracyVerdict={accuracyVerdictByMessageId?.get(message.id)}
               onBranch={
                 onBranch && message.role === 'agent' ? () => onBranch(message.id) : undefined
               }

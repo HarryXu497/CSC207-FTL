@@ -166,8 +166,17 @@ export const api = {
   getBranchAccuracy: (callId: string, branchId: string, signal?: AbortSignal) =>
     request<AccuracyResponse>(`${branchPath(callId, branchId)}/accuracy`, { signal }),
 
+  getCallAccuracy: (callId: string, signal?: AbortSignal) =>
+    request<AccuracyResponse>(`/calls/${encodeURIComponent(callId)}/accuracy`, { signal }),
+
   analyzeBranchAccuracy: (callId: string, branchId: string, signal?: AbortSignal) =>
     request<AccuracyResponse>(`${branchPath(callId, branchId)}/accuracy`, {
+      method: 'POST',
+      signal,
+    }),
+
+  analyzeCallAccuracy: (callId: string, signal?: AbortSignal) =>
+    request<AccuracyResponse>(`/calls/${encodeURIComponent(callId)}/accuracy`, {
       method: 'POST',
       signal,
     }),

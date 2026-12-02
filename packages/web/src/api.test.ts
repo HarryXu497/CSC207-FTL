@@ -32,6 +32,7 @@ describe('simulation API reads', () => {
       .mockResolvedValueOnce(reply({ messages }))
       .mockResolvedValueOnce(reply({ messages }))
       .mockResolvedValueOnce(reply({ messageSentiments }))
+      .mockResolvedValueOnce(reply({ accuracy }))
       .mockResolvedValueOnce(reply({ accuracy }));
     vi.stubGlobal('fetch', fetch);
     const { signal } = new AbortController();
@@ -43,6 +44,7 @@ describe('simulation API reads', () => {
     expect(await api.getBranchSentiment('call /?', 'branch#1', signal)).toEqual({
       messageSentiments,
     });
+    expect(await api.getCallAccuracy('call /?', signal)).toEqual({ accuracy });
     expect(await api.getBranchAccuracy('call /?', 'branch#1', signal)).toEqual({ accuracy });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       '/api/calls/call%20%2F%3F/branches',
@@ -50,6 +52,7 @@ describe('simulation API reads', () => {
       '/api/calls/call%20%2F%3F/messages',
       '/api/calls/call%20%2F%3F/branches/branch%231/messages',
       '/api/calls/call%20%2F%3F/branches/branch%231/sentiment',
+      '/api/calls/call%20%2F%3F/accuracy',
       '/api/calls/call%20%2F%3F/branches/branch%231/accuracy',
     ]);
     for (const [, init] of fetch.mock.calls) expect(init?.signal).toBe(signal);
@@ -61,10 +64,12 @@ describe('simulation API reads', () => {
     const { signal } = new AbortController();
 
     await api.analyzeBranchSentiment('call /?', 'branch#1', signal);
+    await api.analyzeCallAccuracy('call /?', signal);
     await api.analyzeBranchAccuracy('call /?', 'branch#1', signal);
 
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       '/api/calls/call%20%2F%3F/branches/branch%231/sentiment',
+      '/api/calls/call%20%2F%3F/accuracy',
       '/api/calls/call%20%2F%3F/branches/branch%231/accuracy',
     ]);
     for (const [, init] of fetch.mock.calls) {

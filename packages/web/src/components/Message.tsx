@@ -1,6 +1,23 @@
-import type { SentimentScore } from '@recall/server/entities';
+import type { AccuracyVerdict, SentimentScore } from '@recall/server/entities';
 import ProfileIcon from './ProfileIcon';
 import Score from './Score';
+import CheckIcon from '../assets/check.svg?react';
+import ExclaimIcon from '../assets/exclamation-mark.svg?react';
+import QuestionIcon from '../assets/question-mark.svg?react';
+
+const accuracyBackgrounds: Record<AccuracyVerdict, string> = {
+  supported: 'bg-score-good',
+  contradicted: 'bg-score-weak',
+  unsupported: 'bg-score-weak',
+  not_verifiable: 'bg-score-ok',
+};
+
+const accuracyLabels: Record<AccuracyVerdict, string> = {
+  supported: 'Supported claim',
+  contradicted: 'Conflicted claim',
+  unsupported: 'Unsupported claim',
+  not_verifiable: 'Unverifiable claim',
+};
 
 type MessageProps = {
   id?: string;
@@ -9,6 +26,7 @@ type MessageProps = {
   time: Date;
   content: string;
   sentiment?: SentimentScore;
+  accuracyVerdict?: AccuracyVerdict;
   onBranch?: () => void;
   branching?: boolean;
   branchDisabled?: boolean;
@@ -21,6 +39,7 @@ export default function Message({
   time,
   content,
   sentiment,
+  accuracyVerdict,
   onBranch,
   branching = false,
   branchDisabled = false,
@@ -46,7 +65,20 @@ export default function Message({
               </p>
             </div>
           </div>
-          <div className="score">{sentiment && <Score score={sentiment.score} />}</div>
+          <div className="flex items-center">
+            <div className="sentimentScore">{sentiment && <Score score={sentiment.score} />}</div>
+            {accuracyVerdict && (
+              <div className={`accuracyScore ${accuracyBackgrounds[accuracyVerdict]}`}>
+                {accuracyVerdict === 'supported' ? (
+                  <CheckIcon width={14} height={14} />
+                ) : accuracyVerdict === 'not_verifiable' ? (
+                  <QuestionIcon width={14} height={14} />
+                ) : (
+                  <ExclaimIcon width={14} height={14} />
+                )}
+              </div>
+            )}
+          </div>
         </div>
         <div className="messageContent">
           <p>{content}</p>

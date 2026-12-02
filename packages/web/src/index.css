@@ -72,8 +72,15 @@
   .scoreCardSimple p {
     @apply font-black text-xl;
   }
-  .score {
-    @apply font-black text-2xl text-center p-2;
+  .sentimentScore {
+    @apply font-black text-xl text-center p-2;
+  }
+  .accuracyScore {
+    @apply flex items-center justify-center text-white text-xl rounded-full w-6 h-6;
+  }
+  .accuracyScore svg {
+    fill: white;
+    stroke: white;
   }
   .feedback {
     @apply p-2;

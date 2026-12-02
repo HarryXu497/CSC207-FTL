@@ -3,8 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router';
 import Conversation from './components/Conversation';
 import NavBar from './components/NavBar';
 import PracticeBranches from './components/PracticeBranches';
-import type { Call, Message, MessageSentiment, SentimentScore } from '@recall/server/entities';
+import type {
+  AccuracyVerdict,
+  Call,
+  Message,
+  MessageSentiment,
+  SentimentScore,
+} from '@recall/server/entities';
 import { api, ApiError } from './api';
+import type { AccuracyResponse } from './api';
 import { useMessageStream } from './useMessageStream';
 
 export default function CallAnalysisPage() {
@@ -26,6 +33,8 @@ function CallDetails({ callId }: { callId: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [sentiments, setSentiments] = useState<MessageSentiment[]>([]);
   const [sentimentError, setSentimentError] = useState<string | null>(null);
+  const [accuracy, setAccuracy] = useState<AccuracyResponse | null>(null);
+  const [accuracyError, setAccuracyError] = useState<string | null>(null);
   const streamError = useMessageStream({ callId, enabled: call !== null, onMessages: setMessages });
 
   useEffect(() => {
@@ -74,6 +83,34 @@ function CallDetails({ callId }: { callId: string }) {
     }
     return scores;
   }, [sentiments]);
+
+  const accuracyVerdictByMessageId = useMemo(() => {
+    const verdicts = new Map<string, AccuracyVerdict>();
+    const analyzedMessageIds = accuracy?.accuracy.messageIds;
+    if (
+      !analyzedMessageIds ||
+      analyzedMessageIds.length !== messages.length ||
+      !analyzedMessageIds.every((id, index) => id === messages[index]?.id)
+    ) {
+      return verdicts;
+    }
+
+    const priority: Record<AccuracyVerdict, number> = {
+      supported: 0,
+      not_verifiable: 1,
+      unsupported: 2,
+      contradicted: 2,
+    };
+    for (const claim of accuracy.accuracy.claims) {
+      const messageId = claim.messageId ?? analyzedMessageIds[claim.messageIndex];
+      if (messageId && priority[claim.verdict] > priority[verdicts.get(messageId) ?? 'supported']) {
+        verdicts.set(messageId, claim.verdict);
+      } else if (messageId && !verdicts.has(messageId)) {
+        verdicts.set(messageId, claim.verdict);
+      }
+    }
+    return verdicts;
+  }, [accuracy, messages]);
 
   // Load the original call and transcript before enabling live message updates.
   useEffect(() => {
@@ -136,6 +173,50 @@ function CallDetails({ callId }: { callId: string }) {
     return () => controller.abort();
   }, [callId, messages]);
 
+  // Load accuracy for the saved transcript and re-analyze when live messages make it stale.
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    const controller = new AbortController();
+    async function load() {
+      try {
+        let saved: AccuracyResponse | null;
+        try {
+          saved = await api.getCallAccuracy(callId, controller.signal);
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) {
+            saved = null;
+          } else {
+            throw error;
+          }
+        }
+
+        const analyzedMessageIds = saved?.accuracy.messageIds;
+        const isCurrent =
+          analyzedMessageIds?.length === messages.length &&
+          analyzedMessageIds.every((id, index) => id === messages[index]?.id);
+        const response = isCurrent
+          ? saved
+          : await api.analyzeCallAccuracy(callId, controller.signal);
+
+        if (controller.signal.aborted) return;
+        setAccuracy(response);
+        setAccuracyError(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setAccuracyError(
+          error instanceof ApiError && error.status === 503
+            ? 'Accuracy analysis is unavailable.'
+            : error instanceof Error
+              ? error.message
+              : 'Could not load accuracy.',
+        );
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [callId, messages]);
+
   return (
     <main className="min-h-screen w-full">
       <NavBar />
@@ -177,6 +258,11 @@ function CallDetails({ callId }: { callId: string }) {
                     {sentimentError}
                   </p>
                 )}
+                {accuracyError && (
+                  <p role="status" className="mb-3 text-secondary">
+                    {accuracyError}
+                  </p>
+                )}
                 {branchError && (
                   <p role="alert" className="mb-3">
                     {branchError}
@@ -190,6 +276,7 @@ function CallDetails({ callId }: { callId: string }) {
                   <Conversation
                     messages={messages}
                     sentimentMap={sentimentMap}
+                    accuracyVerdictByMessageId={accuracyVerdictByMessageId}
                     title="Conversation"
                     onBranch={startBranch}
                     branchingMessageId={branchingMessageId}
