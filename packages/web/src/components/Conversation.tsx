@@ -65,13 +65,32 @@ export default function Conversation({
           : undefined
       }
     >
-      <header className="conversationHeader flex items-center justify-between gap-2">
-        <h2 className="text-xl font-bold p-4 align-left">{title}</h2>
-        {followLatest && (
-          <button type="button" onClick={showLatest} className="p-2 text-sm font-medium underline">
-            Latest messages ↓
-          </button>
-        )}
+      <header className="conversationHeader">
+        <div className="w-full">
+          <div className="flex w-full items-center justify-between gap-4">
+            <h2 className="text-xl font-bold p-4">{title}</h2>
+            <div className="flex items-center gap-2">
+              <p className="text-lg">Score</p>
+              <p>0</p>
+              <div className="w-6 h-3 bg-score-poor rounded-xs" />
+              <div className="w-6 h-3 bg-score-weak rounded-xs" />
+              <div className="w-6 h-3 bg-score-ok rounded-xs" />
+              <div className="w-6 h-3 bg-score-good rounded-xs" />
+              <div className="w-6 h-3 bg-score-great rounded-xs" />
+              <p>100</p>
+            </div>
+          </div>
+
+          {followLatest && (
+            <button
+              type="button"
+              onClick={showLatest}
+              className="p-2 text-sm font-medium underline"
+            >
+              Latest messages ↓
+            </button>
+          )}
+        </div>
       </header>
       <div className="conversationBody">
         {practiceStart !== null && practiceStart > 0 && (
