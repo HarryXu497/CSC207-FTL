@@ -196,10 +196,7 @@ function CallDetails({ callId }: { callId: string }) {
                   />
                 )}
               </div>
-              <details className="rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto">
-                <summary className="cursor-pointer font-medium">Practice Branches</summary>
-                <PracticeBranches callId={callId} sidebar />
-              </details>
+              <PracticeBranches callId={callId} sidebar />
             </div>
           </>
         )}

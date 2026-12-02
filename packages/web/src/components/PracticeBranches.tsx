@@ -49,7 +49,7 @@ export default function PracticeBranches({
     setAttempt((value) => value + 1);
   }
 
-  return (
+  const content = (
     <section aria-labelledby="practice-branches-heading" className="my-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="practice-branches-heading" className="text-xl font-semibold">
@@ -95,5 +95,20 @@ export default function PracticeBranches({
         </ul>
       )}
     </section>
+  );
+
+  if (sidebar && !loading && !error && branches.length > 0) {
+    return (
+      <details className="rounded-lg border border-tertiary bg-card p-4 lg:h-[25vh] lg:open:h-[calc(100vh-8rem)] lg:overflow-y-auto">
+        <summary className="cursor-pointer font-medium">Practice Branches</summary>
+        {content}
+      </details>
+    );
+  }
+
+  return sidebar ? (
+    <div className="rounded-lg border border-tertiary bg-card p-4">{content}</div>
+  ) : (
+    content
   );
 }
