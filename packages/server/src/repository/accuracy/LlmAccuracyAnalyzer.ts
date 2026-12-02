@@ -186,7 +186,10 @@ export class LlmAccuracyAnalyzer implements AccuracyAnalyzer {
         this.retriever.search(q, this.options.chunksPerQuestion),
       );
     } catch (error) {
-      console.warn('Accuracy retrieval failed for questions; skipping required-document check.', error);
+      console.warn(
+        'Accuracy retrieval failed for questions; skipping required-document check.',
+        error,
+      );
     }
     for (const chunks of found) {
       this.addCandidates(candidates, chunks);
