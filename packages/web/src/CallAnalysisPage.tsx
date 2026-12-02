@@ -31,11 +31,22 @@ function CallDetails({ callId }: { callId: string }) {
   const [sentiments, setSentiments] = useState<MessageSentiment[]>([]);
   const [sentimentError, setSentimentError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<AccuracyResponse | null>(null);
-  const [accuracyError, setAccuracyError] = useState<string | null>(null);
-  const [accuracyLoading, setAccuracyLoading] = useState(false);
+  const [accuracyFailure, setAccuracyFailure] = useState<{
+    revision: string;
+    message: string;
+  } | null>(null);
   const [accuracyAnalyzing, setAccuracyAnalyzing] = useState(false);
   const streamError = useMessageStream({ callId, enabled: call !== null, onMessages: setMessages });
   const revision = JSON.stringify(messages.map((message) => message.id));
+  const accuracyError = accuracyFailure?.revision === revision ? accuracyFailure.message : null;
+  const analyzedAccuracyRevision = accuracy?.accuracy.messageIds
+    ? JSON.stringify(accuracy.accuracy.messageIds)
+    : null;
+  const accuracyLoading =
+    messages.length > 0 &&
+    !accuracyAnalyzing &&
+    analyzedAccuracyRevision !== revision &&
+    accuracyError === null;
 
   useEffect(() => {
     active.current = true;
@@ -93,29 +104,29 @@ function CallDetails({ callId }: { callId: string }) {
     loading: accuracyLoading,
     analyzing: accuracyAnalyzing,
     error: accuracyError,
-    analyzedRevision: accuracy?.accuracy.messageIds
-      ? JSON.stringify(accuracy.accuracy.messageIds)
-      : null,
+    analyzedRevision: analyzedAccuracyRevision,
     analyze: analyzeAccuracy,
   };
 
   async function analyzeAccuracy() {
     if (accuracyLoading || accuracyAnalyzing) return;
     setAccuracyAnalyzing(true);
-    setAccuracyError(null);
+    setAccuracyFailure(null);
     try {
       const response = await api.analyzeCallAccuracy(callId);
       if (!active.current) return;
       setAccuracy(response);
     } catch (error) {
       if (!active.current) return;
-      setAccuracyError(
-        error instanceof ApiError && error.status === 503
-          ? 'Accuracy analysis is unavailable.'
-          : error instanceof Error
-            ? error.message
-            : 'Could not analyze accuracy.',
-      );
+      setAccuracyFailure({
+        revision,
+        message:
+          error instanceof ApiError && error.status === 503
+            ? 'Accuracy analysis is unavailable.'
+            : error instanceof Error
+              ? error.message
+              : 'Could not analyze accuracy.',
+      });
     } finally {
       if (active.current) setAccuracyAnalyzing(false);
     }
@@ -148,8 +159,6 @@ function CallDetails({ callId }: { callId: string }) {
     if (messages.length === 0) return;
 
     const controller = new AbortController();
-    setAccuracyLoading(true);
-    setAccuracyError(null);
     async function load() {
       try {
         const saved = await api.getCallSentiment(callId, controller.signal).catch(() => null);
@@ -213,25 +222,27 @@ function CallDetails({ callId }: { callId: string }) {
 
         if (controller.signal.aborted) return;
         setAccuracy(response);
+        setAccuracyFailure(null);
       } catch (error) {
         if (controller.signal.aborted) return;
-        setAccuracyError(
-          error instanceof ApiError && error.status === 503
-            ? 'Accuracy analysis is unavailable.'
-            : error instanceof Error
-              ? error.message
-              : 'Could not load accuracy.',
-        );
+        setAccuracyFailure({
+          revision,
+          message:
+            error instanceof ApiError && error.status === 503
+              ? 'Accuracy analysis is unavailable.'
+              : error instanceof Error
+                ? error.message
+                : 'Could not load accuracy.',
+        });
       } finally {
         if (!controller.signal.aborted) {
-          setAccuracyLoading(false);
           setAccuracyAnalyzing(false);
         }
       }
     }
     void load();
     return () => controller.abort();
-  }, [callId, messages]);
+  }, [callId, messages, revision]);
 
   return (
     <main className="min-h-screen w-full">
