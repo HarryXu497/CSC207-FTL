@@ -1,8 +1,32 @@
+import type { Call } from '@recall/server/entities';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { Call } from '@recall/server/entities';
 import { api } from './api';
 import NavBar from './components/NavBar';
+
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join('');
+}
+
+function formatDate(dateStr: string): string | null {
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) {
+    return null;
+  }
+  
+  return date.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 export default function CallsPage() {
   const [calls, setCalls] = useState<Call[]>([]);
