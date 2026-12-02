@@ -69,7 +69,7 @@ export default function Conversation({
         <div className="w-full">
           <div className="flex w-full items-center justify-between gap-4">
             <h2 className="text-xl font-bold p-4">{title}</h2>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 p-4">
               <p className="text-lg">Score</p>
               <p>0</p>
               <div className="w-6 h-3 bg-score-poor rounded-xs" />
