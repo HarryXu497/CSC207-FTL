@@ -2,6 +2,8 @@ import type { Call } from '@recall/server/entities';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from './api';
+import CalendarIcon from './assets/calendar-blank.svg?react';
+import DownloadIcon from './assets/download-simple.svg?react';
 import NavBar from './components/NavBar';
 
 function getInitials(name: string): string {
@@ -75,6 +77,7 @@ export default function CallsPage() {
             to="/calls/new"
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-inverse shrink-0 transition-opacity hover:opacity-80"
           >
+            <DownloadIcon width={14} height={14} />
             Import call
           </Link>
         </header>
@@ -110,6 +113,7 @@ export default function CallsPage() {
                     <p className="text-sm text-secondary truncate">{call.customerName}</p>
                   </div>
                   <div className="flex items-center gap-1.5 text-sm text-secondary shrink-0">
+                    <CalendarIcon width={14} height={14} />
                     {formatted ? (
                       <time dateTime={call.createdAt}>{formatted.replace(',', ' ·')}</time>
                     ) : (
