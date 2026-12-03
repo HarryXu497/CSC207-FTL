@@ -156,7 +156,11 @@ function BranchDetails({ callId, branchId }: { callId: string; branchId: string 
               </div>
               <aside className="space-y-4">
                 <PracticeSentimentPanel messages={messages} analysis={sentiment} />
-                <PracticeAccuracyPanel messages={messages} revision={revision} analysis={accuracy} />
+                <PracticeAccuracyPanel
+                  messages={messages}
+                  revision={revision}
+                  analysis={accuracy}
+                />
               </aside>
             </div>
           </>

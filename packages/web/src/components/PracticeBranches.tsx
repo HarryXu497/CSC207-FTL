@@ -99,7 +99,9 @@ export default function PracticeBranches({
   );
 
   return sidebar ? (
-    <div className="max-h-72 overflow-y-auto rounded-lg border border-tertiary bg-card p-4">{content}</div>
+    <div className="max-h-72 overflow-y-auto rounded-lg border border-tertiary bg-card p-4">
+      {content}
+    </div>
   ) : (
     content
   );
