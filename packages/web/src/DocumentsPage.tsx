@@ -15,7 +15,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
  */
 export default function DocumentsPage() {
     // states that track the selected file and prevent submissions while processing.
-    const [file, setFile] = useState<File | null>(null);
+    const [files, setFiles] = useState<File[]>([]);
     const [isUploading, setIsUploading] = useState(false);
 
     // states that show the result of the upload.
@@ -26,39 +26,61 @@ export default function DocumentsPage() {
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (!file || isUploading) return;
+        if (files.length === 0 || isUploading) return;
 
         // Clear messages from the previous attempt.
         setError(null);
         setSuccess(null);
 
-        // Ensureing that the file extension is supported
-        if (!/\.(txt|md|pdf)$/i.test(file.name)) {
-            setError('Please select a TXT, Markdown, or PDF document.');
-            return;
-        }
+        for (const file of files) {
+            // Ensureing that the file extension is supported
+            if (!/\.(txt|md|pdf)$/i.test(file.name)) {
+                setError(`${file.name}: please select a TXT, Markdown, or PDF document.`);
+                return;
+            }
 
-        // Reject oversized files before sending them to the server.
-        if (file.size > MAX_FILE_BYTES) {
-            setError('Please select a document no larger than 10 MiB.');
-            return;
+            // Reject oversized files before sending them to the server.
+            if (file.size > MAX_FILE_BYTES) {
+                setError(`${file.name}: please select a document no larger than 10 MiB.`);
+                return;
+            }
         }
 
         // Show the loading state after the selected file passes validation.
         setIsUploading(true);
 
         try {
-            const { document } = await api.uploadDocument(file);
+            let uploadedCount = 0;
+            let totalChunks = 0;
+            const failures: string[] = [];
+
+            for (const file of files) {
+                try {
+                    const { document } = await api.uploadDocument(file);
+                    uploadedCount += 1;
+                    totalChunks += document.chunksStored;
+                } catch (error) {
+                    failures.push(
+                        `${file.name}: ${
+                            error instanceof Error
+                                ? error.message
+                                : 'The document could not be uploaded.'
+                        }`,
+                    );
+                }
+            }
 
             // Confirm which document was processed and how many chunks were stored.
-            setSuccess(
-                `${document.originalName} was processed successfully. ` +
-                `${document.chunksStored} text chunks were stored.`,
-            );
-        } catch (error) {
-            setError(
-                error instanceof Error ? error.message : 'The document could not be uploaded.',
-            );
+            if (uploadedCount > 0) {
+                setSuccess(
+                    `${uploadedCount} of ${files.length} documents were processed successfully. ` +
+                    `${totalChunks} text chunks were stored.`,
+                );
+            }
+
+            if (failures.length > 0) {
+                setError(failures.join(' '));
+            }
         } finally {
             setIsUploading(false);
         }
@@ -81,17 +103,18 @@ export default function DocumentsPage() {
                 {/* Submits the selected file using the api. */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <label className="flex flex-col gap-2">
-                        <span className="text-sm font-medium">Document</span>
+                        <span className="text-sm font-medium">Documents</span>
 
-                        {/* Select one file and clear feedback when the selection changes. */}
+                        {/* Select multiple files and clear feedback when the selection changes. */}
                         <input
                             type="file"
+                            multiple
                             accept=".txt,.md,.pdf"
                             required
                             disabled={isUploading}
                             aria-describedby="document-help"
                             onChange={(event) => {
-                                setFile(event.target.files?.[0] ?? null);
+                                setFiles(Array.from(event.target.files ?? []));
                                 setError(null);
                                 setSuccess(null);
                             }}
@@ -99,7 +122,7 @@ export default function DocumentsPage() {
                         />
                         {/* Display the supported formats and size limit before submission. */}
                         <span id="document-help" className="text-sm text-slate-500">
-                            TXT, Markdown, or PDF. Maximum size: 10 MiB. One document per upload.
+                            TXT, Markdown, or PDF. Maximum size: 10 MiB per file. Multiple documents allowed.
                         </span>
                     </label>
 
@@ -120,10 +143,10 @@ export default function DocumentsPage() {
                     {/* Disable submission until a file is selected or processing finishes. */}
                     <button
                         type="submit"
-                        disabled={!file || isUploading}
+                        disabled={files.length === 0 || isUploading}
                         className="self-start rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                        {isUploading ? 'Uploading and processing...' : 'Upload document'}
+                        {isUploading ? 'Uploading and processing...' : 'Upload documents'}
                     </button>
                 </form>
             </main>
