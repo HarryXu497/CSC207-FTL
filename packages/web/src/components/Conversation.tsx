@@ -99,9 +99,6 @@ export default function Conversation({
         </div>
       </header>
       <div className="conversationBody">
-        {practiceStart !== null && practiceStart > 0 && (
-          <h3 className="mb-3 text-sm font-semibold text-secondary">Original call context</h3>
-        )}
         {messages.map((message, index) => (
           <Fragment key={message.id}>
             {practiceStart === index && <PracticeStartDivider />}
