@@ -3,21 +3,21 @@ type ScoreProps = {
 };
 
 function scoreColor(score: number): string {
-  if (score <= -60) {
+  if (score <= 20) {
     return 'text-score-poor';
   }
-  if (score <= -20) {
+  if (score <= 40) {
     return 'text-score-weak';
   }
-  if (score <= 20) {
+  if (score <= 60) {
     return 'text-score-ok';
   }
-  if (score <= 60) {
+  if (score <= 80) {
     return 'text-score-good';
   }
   return 'text-score-great';
 }
 
 export default function Score({ score }: ScoreProps) {
-  return <p className={`score ${scoreColor(score * 100)}`}>{Math.round(score * 100)}</p>;
+  return <p className={`score ${scoreColor((score + 1) * 50)}`}>{Math.round((score + 1) * 50)}</p>;
 }

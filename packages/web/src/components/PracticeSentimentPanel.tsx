@@ -57,7 +57,9 @@ export default function PracticeSentimentPanel({
           {latestResult?.ok && (
             <div className="mt-3">
               <p className="text-sm">Latest customer sentiment</p>
-              <Score score={latestResult.sentiment.score} />
+              <div className="sentimentScore">
+                <Score score={latestResult.sentiment.score} />
+              </div>
             </div>
           )}
           <SentimentTrend messages={messages} results={analysis.data.messageSentiments} />
