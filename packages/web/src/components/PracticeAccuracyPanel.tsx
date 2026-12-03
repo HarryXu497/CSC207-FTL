@@ -111,7 +111,7 @@ export default function PracticeAccuracyPanel({
                       {claim.evidence ? (
                         <figure className="mt-2 border-l-2 border-tertiary pl-3 text-sm">
                           <blockquote>{claim.evidence.quote}</blockquote>
-                          <figcaption className="mt-1 text-secondary">
+                          <figcaption className="mt-1 break-all text-secondary">
                             {claim.evidence.source}
                           </figcaption>
                         </figure>
