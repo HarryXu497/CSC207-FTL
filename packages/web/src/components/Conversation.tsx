@@ -74,8 +74,8 @@ export default function Conversation({
       <header className="conversationHeader">
         <div className="w-full">
           <div className="flex w-full items-center justify-between gap-4">
-            <h2 className="text-xl font-bold font-[Montserrat] p-4">{title}</h2>
-            <div className="flex items-center gap-2 p-4">
+            <h2 className="text-xl font-bold font-[Montserrat] p-2">{title}</h2>
+            <div className="flex items-center gap-2 p-2">
               <p className="text-lg">Score | </p>
               <p>0</p>
               <div className="w-6 h-3 bg-score-poor rounded-xs" />
