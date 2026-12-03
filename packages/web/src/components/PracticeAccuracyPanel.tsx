@@ -77,7 +77,7 @@ export default function PracticeAccuracyPanel({
           )}
           {accuracy.claims.length > 0 && (
             <details
-              className="mt-3 lg:h-[25vh] lg:open:h-[calc(vh-15rem)] lg:overflow-y-auto"
+              className="mt-3"
               open={sidebarOpen}
               onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
             >

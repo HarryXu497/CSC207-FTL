@@ -247,7 +247,7 @@ function CallDetails({ callId }: { callId: string }) {
   return (
     <main className="min-h-screen w-full">
       <NavBar />
-      <div className="mx-auto max-w-screen-2xl px-2 py-6">
+      <div className="mx-auto max-w-5xl px-2 py-6">
         <Link to="/calls" className="text-sm font-medium underline">
           ← All calls
         </Link>
@@ -273,7 +273,7 @@ function CallDetails({ callId }: { callId: string }) {
                 </p>
               </div>
             </header>
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div>
                 {streamError && (
                   <p role="status" className="mb-3 text-secondary">

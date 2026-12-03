@@ -19,8 +19,6 @@ export default function PracticeBranches({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
   // Reload this call's saved branches on entry or refresh, showing the newest first.
   useEffect(() => {
     const controller = new AbortController();
@@ -52,10 +50,10 @@ export default function PracticeBranches({
   }
 
   const content = (
-    <section aria-labelledby="practice-branches-heading" className="my-5">
+    <section aria-labelledby="practice-branches-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="practice-branches-heading" className="text-xl font-semibold">
-          Saved practice branches
+          Practice branches
         </h2>
         <button
           type="button"
@@ -100,23 +98,10 @@ export default function PracticeBranches({
     </section>
   );
 
-  if (sidebar && !loading && !error && branches.length > 0) {
-    return (
-      <details
-        open={sidebarOpen}
-        onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
-        className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[23vh] lg:open:h-[calc(vh-8rem)] lg:overflow-y-auto"
-      >
-        <summary className="cursor-pointer font-medium">
-          <span className="group-open:sr-only">Saved Practice Branches</span>
-        </summary>
-        {content}
-      </details>
-    );
-  }
-
   return sidebar ? (
-    <div className="rounded-lg border border-tertiary bg-card p-4">{content}</div>
+    <div className="max-h-72 overflow-y-auto rounded-lg border border-tertiary bg-card p-4">
+      {content}
+    </div>
   ) : (
     content
   );
