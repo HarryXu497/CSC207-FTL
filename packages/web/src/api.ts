@@ -34,7 +34,6 @@ export class ApiError extends Error {
 
 // Makes request and returns response body casted as type T
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-
   const headers = new Headers(init?.headers);
 
   if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -83,13 +82,11 @@ export function messageStreamUrl(callId: string, branchId?: string): string {
 
 // Singleton object for making requests
 export const api = {
-
   /**
    * Uploads one reference document and waits for backend to finish ingestion.
    * @param file - the file that is being uploaded.
    */
   uploadDocument: (file: File) => {
-
     const body = new FormData();
 
     body.append('file', file);

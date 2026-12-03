@@ -27,9 +27,7 @@ export default function NavBar({ className = '' }: NavBarProps) {
           </Link>
 
           {/* Match the other links' padding and highlight the documents page. */}
-          <Link
-            to="/documents"
-            className={isDocumentsActive ? 'navLinkActive' : 'navLinkInactive'}>
+          <Link to="/documents" className={isDocumentsActive ? 'navLinkActive' : 'navLinkInactive'}>
             Documents
           </Link>
         </nav>
