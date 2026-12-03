@@ -6,7 +6,6 @@ import { accuracyVerdictsByMessageId } from './accuracyVerdicts';
 import Conversation from './components/Conversation';
 import NavBar from './components/NavBar';
 import PracticeReplyForm from './components/PracticeReplyForm';
-import PracticeBranches from './components/PracticeBranches';
 import PracticeSentimentPanel from './components/PracticeSentimentPanel';
 import PracticeAccuracyPanel from './components/PracticeAccuracyPanel';
 import { useMessageStream } from './useMessageStream';
@@ -102,7 +101,7 @@ function BranchDetails({ callId, branchId }: { callId: string; branchId: string 
   return (
     <main className="min-h-screen w-full">
       <NavBar />
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="mx-auto max-w-5xl px-2 py-6">
         <Link to={`/calls/${encodeURIComponent(callId)}`} className="text-sm font-medium underline">
           ← Original call
         </Link>
@@ -131,35 +130,35 @@ function BranchDetails({ callId, branchId }: { callId: string; branchId: string 
                 Started at message {branch.branchIndex + 1}
               </p>
             </header>
-            <details className="my-4 rounded-lg border border-tertiary bg-card p-4">
-              <summary className="cursor-pointer font-medium">Switch practice branch</summary>
-              <PracticeBranches callId={callId} currentBranchId={branchId} />
-            </details>
-            {streamError && (
-              <p role="status" className="mb-3 text-secondary">
-                {streamError}
-              </p>
-            )}
-            <div className="mb-4 grid items-start gap-4 md:grid-cols-2">
-              <PracticeSentimentPanel messages={messages} analysis={sentiment} />
-              <PracticeAccuracyPanel messages={messages} revision={revision} analysis={accuracy} />
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <div>
+                {streamError && (
+                  <p role="status" className="mb-3 text-secondary">
+                    {streamError}
+                  </p>
+                )}
+                <Conversation
+                  messages={messages}
+                  sentimentMap={sentimentMap}
+                  accuracyVerdictByMessageId={accuracyVerdictByMessageId}
+                  title="Practice conversation"
+                  className="h-auto max-h-[60vh]"
+                  followLatest
+                  contextMessageCount={branch.branchIndex}
+                />
+                <PracticeReplyForm
+                  callId={callId}
+                  branchId={branchId}
+                  lastMessage={messages.at(-1)}
+                  onSaved={(message) => includeSavedMessages([message])}
+                  onRefreshed={includeSavedMessages}
+                />
+              </div>
+              <aside className="space-y-4">
+                <PracticeSentimentPanel messages={messages} analysis={sentiment} />
+                <PracticeAccuracyPanel messages={messages} revision={revision} analysis={accuracy} />
+              </aside>
             </div>
-            <Conversation
-              messages={messages}
-              sentimentMap={sentimentMap}
-              accuracyVerdictByMessageId={accuracyVerdictByMessageId}
-              title="Practice conversation"
-              className="h-auto max-h-[60vh]"
-              followLatest
-              contextMessageCount={branch.branchIndex}
-            />
-            <PracticeReplyForm
-              callId={callId}
-              branchId={branchId}
-              lastMessage={messages.at(-1)}
-              onSaved={(message) => includeSavedMessages([message])}
-              onRefreshed={includeSavedMessages}
-            />
           </>
         )}
       </div>
