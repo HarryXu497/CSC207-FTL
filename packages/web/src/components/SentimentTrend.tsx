@@ -18,19 +18,21 @@ export default function SentimentTrend({ messages, results }: SentimentTrendProp
   // Keep missing or failed scores as gaps in the transcript's message order.
   const points = messages.map((message, index) => {
     const result = byId.get(message.id);
-    const score = result?.ok ? result.sentiment.score : undefined;
+    const rawScore = result?.ok ? result.sentiment.score : undefined;
     return {
       message,
       number: index + 1,
       score:
-        score !== undefined && Number.isFinite(score) && score >= -1 && score <= 1 ? score : null,
+        rawScore !== undefined && Number.isFinite(rawScore) && rawScore >= -1 && rawScore <= 1
+          ? (rawScore + 1) * 50
+          : null,
       x: messages.length === 1 ? 190 : 42 + (index * 296) / (messages.length - 1),
     };
   });
   const scored = points.filter((point) => point.score !== null);
   if (scored.length === 0) return <p className="mt-3 text-sm">No scored messages to plot yet.</p>;
 
-  const y = (score: number) => 16 + (1 - score) * 60;
+  const y = (score: number) => 16 + ((100 - score) * 120) / 100;
 
   return (
     <figure className="mt-4">
@@ -51,10 +53,10 @@ export default function SentimentTrend({ messages, results }: SentimentTrendProp
       </div>
       <svg viewBox="0 0 360 168" role="group" aria-labelledby={titleId} className="mt-2 w-full">
         <desc>
-          Sentiment scores from negative one to positive one, in transcript order. Unscored messages
-          leave gaps.
+          Sentiment scores from zero to one hundred, in transcript order. Unscored messages leave
+          gaps.
         </desc>
-        {[-1, 0, 1].map((score) => (
+        {[0, 50, 100].map((score) => (
           <g key={score}>
             <line
               x1="42"
@@ -65,7 +67,7 @@ export default function SentimentTrend({ messages, results }: SentimentTrendProp
               strokeDasharray={score === 0 ? undefined : '3 3'}
             />
             <text x="32" y={y(score) + 4} textAnchor="end" fontSize="11" fill="currentColor">
-              {score > 0 ? '+1' : score}
+              {score}
             </text>
           </g>
         ))}
@@ -155,7 +157,7 @@ export default function SentimentTrend({ messages, results }: SentimentTrendProp
                   </a>
                 </td>
                 <td>{point.message.role}</td>
-                <td>{point.score?.toFixed(3)}</td>
+                <td>{point.score?.toFixed(1)}</td>
               </tr>
             ))}
           </tbody>

@@ -29,9 +29,6 @@ export default function PracticeSentimentPanel({
       <h2 id="practice-sentiment-heading" className="text-xl font-semibold">
         Practice sentiment
       </h2>
-      <p className="mt-2 text-sm text-secondary">
-        Scores range from −1 (negative) to +1 (positive).
-      </p>
       {analysis.loading && (
         <p role="status" className="mt-3">
           Loading saved sentiment…
@@ -48,7 +45,6 @@ export default function PracticeSentimentPanel({
           <p>
             Analyzed {covered.length} of {messages.length} messages.
           </p>
-          {covered.length < messages.length && <p className="mt-1">New messages need analysis.</p>}
           {failed > 0 && (
             <p className="mt-1">
               {failed} {failed === 1 ? 'message' : 'messages'} could not be scored.
