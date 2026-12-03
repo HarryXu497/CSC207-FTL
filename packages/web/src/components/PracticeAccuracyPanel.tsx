@@ -53,17 +53,10 @@ export default function PracticeAccuracyPanel({
       )}
       {accuracy && (
         <div className="mt-3">
-          <p className="text-sm">Saved accuracy</p>
           <p className="mt-1 text-3xl font-semibold">
             {accuracy.score === null
               ? 'No checkable claims'
               : `${Math.round(accuracy.score)} / 100`}
-          </p>
-          <p className="mt-2 text-sm text-secondary">
-            Analyzed{' '}
-            <time dateTime={accuracy.analyzedAt}>
-              {new Date(accuracy.analyzedAt).toLocaleString()}
-            </time>
           </p>
           {analysis.analyzedRevision === null ? (
             <p className="mt-2 text-sm">Saved result; newer messages may not be included.</p>
