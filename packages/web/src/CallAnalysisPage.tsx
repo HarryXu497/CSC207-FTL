@@ -285,11 +285,6 @@ function CallDetails({ callId }: { callId: string }) {
                     {sentimentError}
                   </p>
                 )}
-                {accuracyError && (
-                  <p role="status" className="mb-3 text-secondary">
-                    {accuracyError}
-                  </p>
-                )}
                 {branchError && (
                   <p role="alert" className="mb-3">
                     {branchError}
