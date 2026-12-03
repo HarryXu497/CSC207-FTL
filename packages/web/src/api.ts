@@ -17,6 +17,7 @@ import type {
   PostMessageOutputData,
   SimulateMessageInputData,
   SimulateMessageOutputData,
+  UploadDocumentOutputData,
 } from '@recall/server/service';
 
 const BASE_URL = '/api';
@@ -33,9 +34,15 @@ export class ApiError extends Error {
 
 // Makes request and returns response body casted as type T
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+
+  if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
   const response = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers,
   });
 
   if (!response.ok) {
@@ -75,6 +82,21 @@ export function messageStreamUrl(callId: string, branchId?: string): string {
 
 // Singleton object for making requests
 export const api = {
+  /**
+   * Uploads one reference document and waits for backend to finish ingestion.
+   * @param file - the file that is being uploaded.
+   */
+  uploadDocument: (file: File) => {
+    const body = new FormData();
+
+    body.append('file', file);
+
+    return request<UploadDocumentOutputData>('/documents', {
+      method: 'POST',
+      body,
+    });
+  },
+
   listCalls: (signal?: AbortSignal) =>
     request<WithError<ListCallsOutputData>>('/calls', { signal }),
 

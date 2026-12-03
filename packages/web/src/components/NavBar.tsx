@@ -6,8 +6,10 @@ type NavBarProps = {
 
 export default function NavBar({ className = '' }: NavBarProps) {
   const { pathname } = useLocation();
+
   const isImportActive = pathname === '/calls/new';
-  const isCallsActive = !isImportActive;
+  const isDocumentsActive = pathname === '/documents';
+  const isCallsActive = !isImportActive && !isDocumentsActive;
 
   return (
     <header className={`navBar ${className}`}>
@@ -22,6 +24,11 @@ export default function NavBar({ className = '' }: NavBarProps) {
           </Link>
           <Link to="/calls/new" className={isImportActive ? 'navLinkActive' : 'navLinkInactive'}>
             Import call
+          </Link>
+
+          {/* Match the other links' padding and highlight the documents page. */}
+          <Link to="/documents" className={isDocumentsActive ? 'navLinkActive' : 'navLinkInactive'}>
+            Documents
           </Link>
         </nav>
       </div>
