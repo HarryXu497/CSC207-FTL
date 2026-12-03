@@ -2,17 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Branch } from '@recall/server/entities';
 import { api } from '../api';
+import ReloadIcon from '../assets/arrows-counter-clockwise.svg?react';
 
 interface PracticeBranchesProps {
   callId: string;
   currentBranchId?: string;
+  sidebar?: boolean;
 }
 
-export default function PracticeBranches({ callId, currentBranchId }: PracticeBranchesProps) {
+export default function PracticeBranches({
+  callId,
+  currentBranchId,
+  sidebar = false,
+}: PracticeBranchesProps) {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Reload this call's saved branches on entry or refresh, showing the newest first.
   useEffect(() => {
@@ -44,7 +51,7 @@ export default function PracticeBranches({ callId, currentBranchId }: PracticeBr
     setAttempt((value) => value + 1);
   }
 
-  return (
+  const content = (
     <section aria-labelledby="practice-branches-heading" className="my-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="practice-branches-heading" className="text-xl font-semibold">
@@ -54,9 +61,10 @@ export default function PracticeBranches({ callId, currentBranchId }: PracticeBr
           type="button"
           onClick={refresh}
           disabled={loading}
+          aria-label="Refresh practice branches"
           className="text-sm font-medium underline disabled:opacity-50"
         >
-          Refresh branches
+          <ReloadIcon width={14} height={14} />
         </button>
       </div>
       {loading && <p role="status">Loading practice branches…</p>}
@@ -67,7 +75,9 @@ export default function PracticeBranches({ callId, currentBranchId }: PracticeBr
         </p>
       )}
       {!loading && !error && branches.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul
+          className={`grid gap-3 ${sidebar ? 'grid-cols-3 lg:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'}`}
+        >
           {branches.map((branch) => (
             <li key={branch.id}>
               <Link
@@ -88,5 +98,26 @@ export default function PracticeBranches({ callId, currentBranchId }: PracticeBr
         </ul>
       )}
     </section>
+  );
+
+  if (sidebar && !loading && !error && branches.length > 0) {
+    return (
+      <details
+        open={sidebarOpen}
+        onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
+        className="group rounded-lg border border-tertiary bg-card p-4 lg:h-[23vh] lg:open:h-[calc(vh-8rem)] lg:overflow-y-auto"
+      >
+        <summary className="cursor-pointer font-medium">
+          <span className="group-open:sr-only">Saved Practice Branches</span>
+        </summary>
+        {content}
+      </details>
+    );
+  }
+
+  return sidebar ? (
+    <div className="rounded-lg border border-tertiary bg-card p-4">{content}</div>
+  ) : (
+    content
   );
 }

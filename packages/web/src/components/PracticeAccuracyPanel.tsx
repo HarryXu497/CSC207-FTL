@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { AccuracyVerdict, Message } from '@recall/server/entities';
 import type { AccuracyResponse } from '../api';
 import type { StoredBranchAnalysis } from '../useStoredBranchAnalysis';
@@ -26,6 +27,7 @@ export default function PracticeAccuracyPanel({
   const messagesById = new Map(
     messages.map((message, index) => [message.id, { message, number: index + 1 }]),
   );
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <section
@@ -51,17 +53,10 @@ export default function PracticeAccuracyPanel({
       )}
       {accuracy && (
         <div className="mt-3">
-          <p className="text-sm">Saved accuracy</p>
           <p className="mt-1 text-3xl font-semibold">
             {accuracy.score === null
               ? 'No checkable claims'
               : `${Math.round(accuracy.score)} / 100`}
-          </p>
-          <p className="mt-2 text-sm text-secondary">
-            Analyzed{' '}
-            <time dateTime={accuracy.analyzedAt}>
-              {new Date(accuracy.analyzedAt).toLocaleString()}
-            </time>
           </p>
           {analysis.analyzedRevision === null ? (
             <p className="mt-2 text-sm">Saved result; newer messages may not be included.</p>
@@ -81,7 +76,11 @@ export default function PracticeAccuracyPanel({
             </p>
           )}
           {accuracy.claims.length > 0 && (
-            <details className="mt-3">
+            <details
+              className="mt-3 lg:h-[25vh] lg:open:h-[calc(vh-15rem)] lg:overflow-y-auto"
+              open={sidebarOpen}
+              onToggle={(event) => setSidebarOpen(event.currentTarget.open)}
+            >
               <summary className="cursor-pointer font-medium">
                 Claim feedback ({accuracy.claims.length})
               </summary>

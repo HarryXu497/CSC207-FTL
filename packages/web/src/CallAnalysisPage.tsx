@@ -3,9 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router';
 import Conversation from './components/Conversation';
 import NavBar from './components/NavBar';
 import PracticeBranches from './components/PracticeBranches';
+import PracticeAccuracyPanel from './components/PracticeAccuracyPanel';
 import type { Call, Message, MessageSentiment, SentimentScore } from '@recall/server/entities';
 import { api, ApiError } from './api';
+import type { AccuracyResponse } from './api';
 import { useMessageStream } from './useMessageStream';
+import { accuracyVerdictsByMessageId } from './accuracyVerdicts';
+import type { StoredBranchAnalysis } from './useStoredBranchAnalysis';
 
 export default function CallAnalysisPage() {
   const { callId } = useParams();
@@ -26,7 +30,23 @@ function CallDetails({ callId }: { callId: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [sentiments, setSentiments] = useState<MessageSentiment[]>([]);
   const [sentimentError, setSentimentError] = useState<string | null>(null);
+  const [accuracy, setAccuracy] = useState<AccuracyResponse | null>(null);
+  const [accuracyFailure, setAccuracyFailure] = useState<{
+    revision: string;
+    message: string;
+  } | null>(null);
+  const [accuracyAnalyzing, setAccuracyAnalyzing] = useState(false);
   const streamError = useMessageStream({ callId, enabled: call !== null, onMessages: setMessages });
+  const revision = JSON.stringify(messages.map((message) => message.id));
+  const accuracyError = accuracyFailure?.revision === revision ? accuracyFailure.message : null;
+  const analyzedAccuracyRevision = accuracy?.accuracy.messageIds
+    ? JSON.stringify(accuracy.accuracy.messageIds)
+    : null;
+  const accuracyLoading =
+    messages.length > 0 &&
+    !accuracyAnalyzing &&
+    analyzedAccuracyRevision !== revision &&
+    accuracyError === null;
 
   useEffect(() => {
     active.current = true;
@@ -74,6 +94,43 @@ function CallDetails({ callId }: { callId: string }) {
     }
     return scores;
   }, [sentiments]);
+
+  const accuracyVerdictByMessageId = useMemo(
+    () => accuracyVerdictsByMessageId(messages, accuracy?.accuracy),
+    [accuracy, messages],
+  );
+  const accuracyAnalysis: StoredBranchAnalysis<AccuracyResponse> = {
+    data: accuracy,
+    loading: accuracyLoading,
+    analyzing: accuracyAnalyzing,
+    error: accuracyError,
+    analyzedRevision: analyzedAccuracyRevision,
+    analyze: analyzeAccuracy,
+  };
+
+  async function analyzeAccuracy() {
+    if (accuracyLoading || accuracyAnalyzing) return;
+    setAccuracyAnalyzing(true);
+    setAccuracyFailure(null);
+    try {
+      const response = await api.analyzeCallAccuracy(callId);
+      if (!active.current) return;
+      setAccuracy(response);
+    } catch (error) {
+      if (!active.current) return;
+      setAccuracyFailure({
+        revision,
+        message:
+          error instanceof ApiError && error.status === 503
+            ? 'Accuracy analysis is unavailable.'
+            : error instanceof Error
+              ? error.message
+              : 'Could not analyze accuracy.',
+      });
+    } finally {
+      if (active.current) setAccuracyAnalyzing(false);
+    }
+  }
 
   // Load the original call and transcript before enabling live message updates.
   useEffect(() => {
@@ -136,10 +193,61 @@ function CallDetails({ callId }: { callId: string }) {
     return () => controller.abort();
   }, [callId, messages]);
 
+  // Load accuracy for the saved transcript and re-analyze when live messages make it stale.
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    const controller = new AbortController();
+    async function load() {
+      try {
+        let saved: AccuracyResponse | null;
+        try {
+          saved = await api.getCallAccuracy(callId, controller.signal);
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) {
+            saved = null;
+          } else {
+            throw error;
+          }
+        }
+
+        const analyzedMessageIds = saved?.accuracy.messageIds;
+        const isCurrent =
+          analyzedMessageIds?.length === messages.length &&
+          analyzedMessageIds.every((id, index) => id === messages[index]?.id);
+        if (!isCurrent) setAccuracyAnalyzing(true);
+        const response = isCurrent
+          ? saved
+          : await api.analyzeCallAccuracy(callId, controller.signal);
+
+        if (controller.signal.aborted) return;
+        setAccuracy(response);
+        setAccuracyFailure(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setAccuracyFailure({
+          revision,
+          message:
+            error instanceof ApiError && error.status === 503
+              ? 'Accuracy analysis is unavailable.'
+              : error instanceof Error
+                ? error.message
+                : 'Could not load accuracy.',
+        });
+      } finally {
+        if (!controller.signal.aborted) {
+          setAccuracyAnalyzing(false);
+        }
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [callId, messages, revision]);
+
   return (
     <main className="min-h-screen w-full">
       <NavBar />
-      <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="mx-auto max-w-screen-2xl px-2 py-6">
         <Link to="/calls" className="text-sm font-medium underline">
           ← All calls
         </Link>
@@ -158,50 +266,54 @@ function CallDetails({ callId }: { callId: string }) {
             <header className="my-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-sm text-secondary">Original call</p>
-                <h1 className="mt-1 text-3xl font-semibold">{call.topic}</h1>
+                <h1 className="mt-1 text-3xl font-bold font-[Montserrat]">{call.topic}</h1>
                 <p className="mt-2 text-secondary">
                   {call.customerName} ·{' '}
                   <time dateTime={call.createdAt}>{new Date(call.createdAt).toLocaleString()}</time>
                 </p>
               </div>
-              {messages.length > 0 && (
-                <Link
-                  to={`/calls/${encodeURIComponent(callId)}/branch/new`}
-                  className="rounded-md bg-[#6850dc] px-4 py-2 text-sm font-medium text-white hover:bg-[#5840ca]"
-                >
-                  Simulate a branch
-                </Link>
-              )}
             </header>
-            <PracticeBranches callId={callId} />
-            {streamError && (
-              <p role="status" className="mb-3 text-secondary">
-                {streamError}
-              </p>
-            )}
-            {sentimentError && (
-              <p role="status" className="mb-3 text-secondary">
-                {sentimentError}
-              </p>
-            )}
-            {branchError && (
-              <p role="alert" className="mb-3">
-                {branchError}
-              </p>
-            )}
-            {messages.length === 0 ? (
-              <p className="rounded-lg border border-tertiary bg-card p-6">
-                No messages were saved for this call.
-              </p>
-            ) : (
-              <Conversation
-                messages={messages}
-                sentimentMap={sentimentMap}
-                title="Conversation"
-                onBranch={startBranch}
-                branchingMessageId={branchingMessageId}
-              />
-            )}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+              <div>
+                {streamError && (
+                  <p role="status" className="mb-3 text-secondary">
+                    {streamError}
+                  </p>
+                )}
+                {sentimentError && (
+                  <p role="status" className="mb-3 text-secondary">
+                    {sentimentError}
+                  </p>
+                )}
+                {branchError && (
+                  <p role="alert" className="mb-3">
+                    {branchError}
+                  </p>
+                )}
+                {messages.length === 0 ? (
+                  <p className="rounded-lg border border-tertiary bg-card p-6">
+                    No messages were saved for this call.
+                  </p>
+                ) : (
+                  <Conversation
+                    messages={messages}
+                    sentimentMap={sentimentMap}
+                    accuracyVerdictByMessageId={accuracyVerdictByMessageId}
+                    title="Conversation"
+                    onBranch={startBranch}
+                    branchingMessageId={branchingMessageId}
+                  />
+                )}
+              </div>
+              <aside className="space-y-4">
+                <PracticeBranches callId={callId} sidebar />
+                <PracticeAccuracyPanel
+                  messages={messages}
+                  revision={revision}
+                  analysis={accuracyAnalysis}
+                />
+              </aside>
+            </div>
           </>
         )}
       </div>

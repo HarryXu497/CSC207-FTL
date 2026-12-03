@@ -43,7 +43,7 @@
     @apply bg-accent-red text-inverse rounded-full w-10 h-10;
   }
   .message {
-    @apply bg-card p-2 flex;
+    @apply p-4 flex;
   }
   .messageHeader {
     @apply flex justify-start items-center gap-3;
@@ -52,13 +52,10 @@
     @apply mt-2;
   }
   .conversation {
-    @apply bg-card border rounded-lg p-2 overflow-y-auto h-[calc(100vh-8rem)];
+    @apply border rounded-lg overflow-y-auto h-[calc(100vh-8rem)];
   }
   .conversationHeader {
     @apply bg-card border-b-2 border-tertiary sticky top-0 z-10 p-2;
-  }
-  .conversationBody {
-    @apply m-4;
   }
   .conversationEnd {
     @apply text-secondary text-sm text-center mt-2 pb-2;
@@ -72,8 +69,15 @@
   .scoreCardSimple p {
     @apply font-black text-xl;
   }
-  .score {
-    @apply font-black text-2xl text-center p-2;
+  .sentimentScore {
+    @apply font-black text-xl text-center p-2;
+  }
+  .accuracyScore {
+    @apply flex items-center justify-center text-white text-xl rounded-full w-6 h-6;
+  }
+  .accuracyScore svg {
+    fill: white;
+    stroke: white;
   }
   .feedback {
     @apply p-2;

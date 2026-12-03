@@ -1,12 +1,17 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import Card from './Card';
 import Message from './Message';
-import type { Message as MessageData, SentimentScore } from '@recall/server/entities';
+import type {
+  AccuracyVerdict,
+  Message as MessageData,
+  SentimentScore,
+} from '@recall/server/entities';
 import { messageAnchorId } from '../messageLinks';
 
 type ConversationProps = {
   messages: MessageData[];
   sentimentMap: Map<string, SentimentScore>;
+  accuracyVerdictByMessageId?: Map<string, AccuracyVerdict>;
   title: string;
   className?: string;
   onBranch?: (messageId: string) => void;
@@ -18,6 +23,7 @@ type ConversationProps = {
 export default function Conversation({
   messages,
   sentimentMap,
+  accuracyVerdictByMessageId,
   title,
   className = '',
   onBranch,
@@ -65,18 +71,34 @@ export default function Conversation({
           : undefined
       }
     >
-      <header className="conversationHeader flex items-center justify-between gap-2">
-        <h2 className="text-xl font-bold p-4 align-left">{title}</h2>
-        {followLatest && (
-          <button type="button" onClick={showLatest} className="p-2 text-sm font-medium underline">
-            Latest messages ↓
-          </button>
-        )}
+      <header className="conversationHeader">
+        <div className="w-full">
+          <div className="flex w-full items-center justify-between gap-4">
+            <h2 className="text-xl font-bold font-[Montserrat] p-2">{title}</h2>
+            <div className="flex items-center gap-2 p-2">
+              <p className="text-lg">Score | </p>
+              <p>0</p>
+              <div className="w-6 h-3 bg-score-poor rounded-xs" />
+              <div className="w-6 h-3 bg-score-weak rounded-xs" />
+              <div className="w-6 h-3 bg-score-ok rounded-xs" />
+              <div className="w-6 h-3 bg-score-good rounded-xs" />
+              <div className="w-6 h-3 bg-score-great rounded-xs" />
+              <p>100</p>
+            </div>
+          </div>
+
+          {followLatest && (
+            <button
+              type="button"
+              onClick={showLatest}
+              className="p-2 text-sm font-medium underline"
+            >
+              Latest messages ↓
+            </button>
+          )}
+        </div>
       </header>
       <div className="conversationBody">
-        {practiceStart !== null && practiceStart > 0 && (
-          <h3 className="mb-3 text-sm font-semibold text-secondary">Original call context</h3>
-        )}
         {messages.map((message, index) => (
           <Fragment key={message.id}>
             {practiceStart === index && <PracticeStartDivider />}
@@ -86,6 +108,7 @@ export default function Conversation({
               time={new Date(message.createdAt)}
               content={message.content}
               sentiment={sentimentMap.get(message.id)}
+              accuracyVerdict={accuracyVerdictByMessageId?.get(message.id)}
               onBranch={
                 onBranch && message.role === 'agent' ? () => onBranch(message.id) : undefined
               }
