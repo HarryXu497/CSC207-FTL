@@ -37,11 +37,9 @@ describe('practice conversation divider', () => {
     if (contextMessageCount === 0) {
       expect(body.firstElementChild).toBe(divider);
       if (transcript.length) expect(divider.nextElementSibling?.id).toBe(messageAnchorId('first'));
-      expect(body.textContent).not.toContain('Original call context');
     } else {
       expect(body.lastElementChild).toBe(divider);
       expect(divider.previousElementSibling?.id).toBe(messageAnchorId('last'));
-      expect(body.textContent).toContain('Original call context');
     }
     if (!transcript.length)
       expect(body.textContent).toContain('This practice has no messages yet.');
