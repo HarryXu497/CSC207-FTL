@@ -1,4 +1,4 @@
-import { getBranchPrefixLength, type Branch, type Call, type Message } from 'src/entities';
+import { getBranchPrefixLength, type Branch, type Call, type CustomerDebrief, type Message } from 'src/entities';
 import { NotFoundError } from 'src/errors';
 import { FirestoreCallRepository } from '../calls';
 import { FirestoreMessageRepository } from '../messages';
@@ -99,6 +99,33 @@ export class FirestoreBranchRepository implements BranchRepository {
 
     await Promise.all(commits);
     return docRef.id;
+  }
+
+  /**
+   * Saves the customer's debrief in Firestore if the branch does not have one yet.
+   *
+   *
+   * @param branchId - The id of the branch receiving the debrief
+   * @param debrief - The validated candidate, generated before this method is called
+   * @returns the debrief stored on the branch after the transaction succeeds
+   * @throws If the branch does not exist or the transaction fails.
+   */
+  async setCustomerDebriefIfAbsent(branchId: string, debrief: CustomerDebrief): Promise<CustomerDebrief> {
+    const db = Firebase.getInstance();
+    const ref = db.collection(FirestoreBranchRepository.COLLECTION).doc(branchId);
+
+    return db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new NotFoundError('Branch', branchId);
+
+      const branch = snapshot.data() as Omit<Branch, 'id'>;
+      // A competing request may already have saved a debrief. Reuse that exact value.
+      if (branch.customerDebrief != null) return branch.customerDebrief;
+
+      // Update only the debrief field so the branch's other stored data is preserved.
+      transaction.update(ref, { customerDebrief: debrief });
+      return debrief;
+    });
   }
 
   /**
