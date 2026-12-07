@@ -1,17 +1,7 @@
-# ReCall — MVP
+# ReCall
+A CSC207H1 Fall 2026 Project, for the [Focus in Technology Leadership](https://www.technologyleadershipinitiative.com/), partnered with [**Genesys**](https://www.genesys.com/)
 
-Minimum working slice of our **FERN** stack (Firebase · Express · React · Node) +
-TypeScript + Tailwind, for CSC207.
-
-It does one thing, through every layer of the stack: **list calls from a database,
-and add a new one.** That is deliberately small — the point is that all four
-pieces are talking to each other, not that the product is finished.
-
-```
-Browser (React + Tailwind)  ──HTTP/JSON──►  Express on Node  ──►  database
-         port 5173            /api proxy        port 4000        memory │ Firestore
-                └──────── both import packages/shared (the types) ────────┘
-```
+Genesys produces customer experience software that helps contact centers manage everything they could need. The problem domain we were given was to create a software that could help call center agents improve their performance. ReCall does this by simulating customers from agents' past conversations, allowing them to revisit real interactions, identify areas for improvement, and practice alternative responses to moments they found challenging. By grounding training in actual customer interactions, ReCall provides a more personalized and relevant learning experience than generic training examples.
 
 ## Run it
 
