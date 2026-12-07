@@ -1,7 +1,7 @@
 /**
  * In memory implementation of the data layer
  */
-import {getBranchPrefixLength, type Branch, type CustomerDebrief} from 'src/entities';
+import { getBranchPrefixLength, type Branch, type CustomerDebrief } from 'src/entities';
 import { NotFoundError } from 'src/errors';
 import type { CallRepository } from '../calls/CallRepository';
 import type { MessageRepositoryBuilder } from '../messages/MessageRepositoryFactory';
