@@ -1,3 +1,12 @@
+/**
+ * Test File for the class in FirestoreBranchRepository.ts
+ *
+ * Uses a fake Firestore connection to check branch writes and debrief persistence.
+ * The transaction-retry test simulates a conflict; it does not use a real database.
+ *
+ * USE: npx vitest run FirestoreBranchRepository.test.ts
+ */
+
 import { InvalidBranchPointError } from 'src/errors';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Firebase } from '../utils';
@@ -54,6 +63,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+//FOR THE BELOW: refer to the test titles for documentation for each test
 describe('FirestoreBranchRepository', () => {
   it.each([
     [1, [opening]],
@@ -85,5 +95,71 @@ describe('FirestoreBranchRepository', () => {
     );
     expect(batch).not.toHaveBeenCalled();
     expect(writes).toEqual([]);
+  });
+
+  it('returns the winning debrief after a transaction retry without overwriting it', async () => {
+    const candidate = {
+      version: 1 as const,
+      problem: 'Damaged delivery',
+      goal: null,
+      knownFacts: [],
+      unknowns: ['Order number'],
+      unverifiedClaims: [],
+    };
+
+    const winner = {
+      ...candidate,
+      goal: 'Existing saved goal',
+    };
+
+    const ref = {};
+    const firstUpdate = vi.fn();
+    const retryUpdate = vi.fn();
+
+    type Transaction = Parameters<
+      Parameters<ReturnType<typeof Firebase.getInstance>['runTransaction']>[0]
+    >[0];
+
+    const db = {
+      collection: () => ({
+        doc: () => ref,
+      }),
+
+      runTransaction: async (work: (transaction: Transaction) => Promise<unknown>) => {
+        await work({
+          get: async () => ({
+            exists: true,
+            data: () => ({}),
+          }),
+          update: firstUpdate,
+        } as unknown as Transaction);
+
+        // Simulate the first transaction losing its commit to another request.
+        // The retry now sees that request's saved debrief and must return it without updating.
+        return work({
+          get: async () => ({
+            exists: true,
+            data: () => ({ customerDebrief: winner }),
+          }),
+          update: retryUpdate,
+        } as unknown as Transaction);
+      },
+    };
+
+    vi.spyOn(Firebase, 'getInstance').mockReturnValue(
+      db as unknown as ReturnType<typeof Firebase.getInstance>,
+    );
+
+    const repository = new FirestoreBranchRepository();
+
+    await expect(repository.setCustomerDebriefIfAbsent('branch-1', candidate)).resolves.toEqual(
+      winner,
+    );
+
+    expect(firstUpdate).toHaveBeenCalledExactlyOnceWith(ref, {
+      customerDebrief: candidate,
+    });
+
+    expect(retryUpdate).not.toHaveBeenCalled();
   });
 });
