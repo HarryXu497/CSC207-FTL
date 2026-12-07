@@ -90,7 +90,7 @@ async function main(): Promise<void> {
   const analyseMessages = await buildSentimentDeps();
   const accuracyAnalyzer = buildAccuracyAnalyzer();
   const accuracyRepo = buildAccuracyRepository();
-  const simulationRepo = buildSimulationRepository(callRepo, messageRepoFactory);
+  const simulationRepo = buildSimulationRepository(branchRepo, messageRepoFactory);
   const ingestor = buildRagIngestor();
   const sentimentRepo = buildSentimentRepository();
   const app = createApp(callRepo, branchRepo, messageRepoFactory, BACKEND, {
