@@ -45,8 +45,5 @@ export interface BranchRepository {
    * @returns the saved debrief, which may belong to another request that saved first
    * @throws If the branch does not exist.
    */
-  setCustomerDebriefIfAbsent(
-    branchId: string,
-    debrief: CustomerDebrief,
-  ): Promise<CustomerDebrief>;
+  setCustomerDebriefIfAbsent(branchId: string, debrief: CustomerDebrief): Promise<CustomerDebrief>;
 }

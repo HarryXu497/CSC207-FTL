@@ -74,9 +74,9 @@ export interface CustomerDebriefInput {
  * The contract for generating a customer's starting debrief.
  */
 export interface CustomerDebriefGenerator {
-   /**
+  /**
    * Generates a structured customer debrief without saving it.
-   * 
+   *
    * @param input - The scenario and conversation before the branch point
    * @returns a validated customer debrief
    */
@@ -100,7 +100,7 @@ export class RagCustomerDebriefGenerator implements CustomerDebriefGenerator {
     private readonly llm: LlmClient,
   ) {}
 
-   /**
+  /**
    * Retrieves relevant company excerpts and generates a validated debrief.
    *
    * Searches for up to five excerpts. If retrieval fails, generation continues
@@ -111,21 +111,16 @@ export class RagCustomerDebriefGenerator implements CustomerDebriefGenerator {
    * @returns the parsed and validated customer debrief
    * @throws LlmOutputError if the model returns invalid JSON or an invalid structure.
    */
-  async generate({scenario, history,}: CustomerDebriefInput): Promise<CustomerDebrief> {
+  async generate({ scenario, history }: CustomerDebriefInput): Promise<CustomerDebrief> {
     // An empty list also supports scenarios where no company excerpts are available.
     let documents: Document[] = [];
 
     try {
       documents = (
-        await this.retriever.search(
-          buildSimulationRetrievalQuery(scenario.topic, history),
-          5,
-        )
+        await this.retriever.search(buildSimulationRetrievalQuery(scenario.topic, history), 5)
       ).slice(0, 5);
     } catch {
-      console.warn(
-        'Debrief retrieval failed. Using only the scenario and transcript.',
-      );
+      console.warn('Debrief retrieval failed. Using only the scenario and transcript.');
     }
 
     // Keep the instructions separate from the scenario, transcript, and retrieved text.
@@ -167,9 +162,7 @@ export class RagCustomerDebriefGenerator implements CustomerDebriefGenerator {
     try {
       value = JSON.parse(raw);
     } catch {
-      throw new LlmOutputError(
-        'The model returned invalid customer debrief JSON.',
-      );
+      throw new LlmOutputError('The model returned invalid customer debrief JSON.');
     }
 
     return validateCustomerDebrief(value);

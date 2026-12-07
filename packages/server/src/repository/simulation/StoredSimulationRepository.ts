@@ -3,7 +3,7 @@
  *
  * Loads the selected branch's conversation, initializes its customer debrief
  * when needed, and supplies the saved debrief to the reply generator.
-*/
+ */
 
 import type { Message } from 'src/entities';
 import { SimulationConflictError } from 'src/errors';
@@ -35,7 +35,7 @@ export class StoredSimulationRepository implements SimulationRepository {
     private readonly messageRepoFactory: MessageRepositoryBuilder,
     private readonly generator: SimulationGenerator,
     private readonly debriefGenerator: CustomerDebriefGenerator,
-  ) { }
+  ) {}
 
   /**
    * Generates and saves a customer reply for a particular agent turn.
@@ -78,9 +78,7 @@ export class StoredSimulationRepository implements SimulationRepository {
     const branch = await this.branchRepo.getBranch(branchId);
 
     if (branch.parentId !== callId) {
-      throw new SimulationConflictError(
-        'The branch does not belong to this call.',
-      );
+      throw new SimulationConflictError('The branch does not belong to this call.');
     }
 
     const messages = this.messageRepoFactory('branches', branchId);
@@ -94,15 +92,13 @@ export class StoredSimulationRepository implements SimulationRepository {
     // Older branches may not have a debrief. Initialize them when simulation is first requested.
     let debrief = branch.customerDebrief;
 
-    if (debrief == null) {
+    if (debrief === null || debrief === undefined) {
       if (
         !Number.isInteger(branch.branchIndex) ||
         branch.branchIndex < 0 ||
         branch.branchIndex >= history.length
       ) {
-        throw new SimulationConflictError(
-          'The branch has an invalid conversation prefix.',
-        );
+        throw new SimulationConflictError('The branch has an invalid conversation prefix.');
       }
 
       const candidate = validateCustomerDebrief(
@@ -118,17 +114,14 @@ export class StoredSimulationRepository implements SimulationRepository {
       );
 
       // Another request may have saved first. Use the stored winner, not necessarily our candidate.
-      debrief = await this.branchRepo.setCustomerDebriefIfAbsent(
-        branchId,
-        candidate,
-      );
+      debrief = await this.branchRepo.setCustomerDebriefIfAbsent(branchId, candidate);
     }
 
     const content = await this.generator.generate({
       // Saved data is also validated before being passed to the reply model.
-      debrief: validateCustomerDebrief(debrief), 
+      debrief: validateCustomerDebrief(debrief),
       // The current history lets the customer respond to information introduced after branching.
-      history
+      history,
     });
 
     const reply: Omit<Message, 'id'> = {

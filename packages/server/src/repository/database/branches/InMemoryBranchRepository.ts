@@ -85,11 +85,14 @@ export class InMemoryBranchRepository implements BranchRepository {
    * @returns a copy of the debrief that is stored on the branch
    * @throws If the branch does not exist.
    */
-  async setCustomerDebriefIfAbsent(branchId: string, debrief: CustomerDebrief,): Promise<CustomerDebrief> {
+  async setCustomerDebriefIfAbsent(
+    branchId: string,
+    debrief: CustomerDebrief,
+  ): Promise<CustomerDebrief> {
     const branch = this.branches.get(branchId);
     if (!branch) throw new NotFoundError('Branch', branchId);
 
-    if (branch.customerDebrief == null) {
+    if (branch.customerDebrief === null || branch.customerDebrief === undefined) {
       // copy debrief before storing so changes to the caller's object do not change the saved debrief.
       const saved = structuredClone(debrief);
       this.branches.set(branchId, { ...branch, customerDebrief: saved });

@@ -20,10 +20,7 @@ import type { SimulationGenerationInput } from './SimulationGenerator';
  * @param input - Contains the saved debrief and current branch history
  * @returns the system instructions and serialized context for the LLM client
  */
-export function buildSimulationPrompt({
-  debrief,
-  history,
-}: SimulationGenerationInput): LlmRequest {
+export function buildSimulationPrompt({ debrief, history }: SimulationGenerationInput): LlmRequest {
   return {
     system: [
       'You are the CUSTOMER in a customer-service training conversation. The human user is the AGENT.',

@@ -8,10 +8,7 @@
 import { LlmOutputError } from 'src/errors';
 import type { LlmClient } from '../llm';
 import { buildSimulationPrompt } from './prompts';
-import type {
-  SimulationGenerationInput,
-  SimulationGenerator,
-} from './SimulationGenerator';
+import type { SimulationGenerationInput, SimulationGenerator } from './SimulationGenerator';
 
 /**
  * A class that generates the next customer message from the saved simulation context.
@@ -33,9 +30,7 @@ export class RagSimulationGenerator implements SimulationGenerator {
    * @throws LlmOutputError if the model returns an empty or whitespace-only reply.
    */
   async generate(input: SimulationGenerationInput): Promise<string> {
-    const reply = (
-      await this.llm.complete(buildSimulationPrompt(input))
-    ).trim();
+    const reply = (await this.llm.complete(buildSimulationPrompt(input))).trim();
 
     if (!reply) {
       throw new LlmOutputError('The model returned an empty customer reply.');

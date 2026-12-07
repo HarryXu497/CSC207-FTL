@@ -1,5 +1,5 @@
 import { ChatOpenAI } from '@langchain/openai';
-import type {BranchRepository, MessageRepositoryBuilder,} from '../repository/database';
+import type { BranchRepository, MessageRepositoryBuilder } from '../repository/database';
 import { RagCustomerDebriefGenerator } from '../repository/simulation/CustomerDebriefGenerator';
 import { ChatModelLlmClient } from '../repository/llm';
 import {
@@ -8,7 +8,6 @@ import {
   type SimulationRepository,
 } from '../repository/simulation';
 import { buildRagRetriever } from './rag';
-
 
 /**
  * Builds the simulation repository and the generators it depends on.
@@ -44,7 +43,7 @@ export function buildSimulationRepository(
     new ChatOpenAI({ apiKey, model, timeout: 30_000, maxRetries: 1 }),
   );
 
-    return new StoredSimulationRepository(
+  return new StoredSimulationRepository(
     branchRepo,
     messageRepoFactory,
     new RagSimulationGenerator(llm),
