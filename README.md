@@ -30,7 +30,7 @@ flowchart TD
 
     subgraph SERVER["packages/server/src"]
         HTTP["server/ (upload middleware, routers, etc.)"]
-        SVC["service/ (Controllers & Use Cases:\ninput, interactor, output, presenter)"]
+        SVC["service/ (Controllers & Use Cases)"]
         ENT["entities/ & config/ (Domain models & settings)"]
         REPO["repository/ (database, sentiment\n simulation, accuracy)"]
 
