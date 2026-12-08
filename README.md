@@ -88,7 +88,7 @@ flowchart LR
     REPO <--> VEC
     REPO <--> AI
 ```
-For more details on the server architecture, see [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md)
+For more details on the server architecture, see [SERVER_ARCHITECTURE.md](./SERVER_ARCHITECTURE.md)
 
 ### Database Structure
 
