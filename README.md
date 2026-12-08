@@ -172,13 +172,46 @@ A single use case slices looks like the following in our codebase:
 ```
 `HTTP Router` → `Controller (InputData)` → `Interactor` ↔ `Repository / AI` → `Presenter (OutputData)` → `HTTP Response`
 ```
+
+All routes use the `/api` prefix. `:callId` and `:branchId` are path parameters.
 ### Database Usecases
 
+
+| Use case | Method | API path | Purpose |
+|---|---|---|---|
+| Calls | `POST` | `/api/calls` | Create a call with its initial messages |
+| Calls | `GET` | `/api/calls` | List calls |
+| Calls | `GET` | `/api/calls/:callId` | Get a call |
+| Calls | `DELETE` | `/api/calls/:callId` | Delete a call |
+| Branches | `POST` | `/api/calls/:callId/branches` | Create a branch from a call (`branchIndex` in the request body) |
+| Branches | `GET` | `/api/calls/:callId/branches` | List a call’s branches |
+| Branches | `GET` | `/api/calls/:callId/branches/:branchId` | Get a branch |
+| Branches | `DELETE` | `/api/calls/:callId/branches/:branchId` | Delete a branch |
+| Call messages | `GET` | `/api/calls/:callId/messages` | List call messages |
+| Call messages | `POST` | `/api/calls/:callId/messages` | Add a message to a call |
+| Call messages | `GET` | `/api/calls/:callId/messages/stream` | Stream call messages |
+| Branch messages | `GET` | `/api/calls/:callId/branches/:branchId/messages` | List branch messages |
+| Branch messages | `POST` | `/api/calls/:callId/branches/:branchId/messages` | Add a message to a branch |
+| Branch messages | `GET` | `/api/calls/:callId/branches/:branchId/messages/stream` | Stream branch messages |
+
 ### Sentiment Usecases
-
+| Use case | Method | API path | Purpose |
+|---|---|---|---|
+| Call sentiment | `POST` | `/api/calls/:callId/sentiment` | Analyze and save call sentiment |
+| Call sentiment | `GET` | `/api/calls/:callId/sentiment` | Get saved call sentiment |
+| Branch sentiment | `POST` | `/api/calls/:callId/branches/:branchId/sentiment` | Analyze and save branch sentiment |
+| Branch sentiment | `GET` | `/api/calls/:callId/branches/:branchId/sentiment` | Get saved branch sentiment |
 ### Accuracy Usecases
-
-### Simulation Usecases
+| Use case | Method | API path | Purpose |
+|---|---|---|---|
+| Call accuracy | `POST` | `/api/calls/:callId/accuracy` | Analyze and save call accuracy |
+| Call accuracy | `GET` | `/api/calls/:callId/accuracy` | Get saved call accuracy |
+| Branch accuracy | `POST` | `/api/calls/:callId/branches/:branchId/accuracy` | Analyze and save branch accuracy |
+| Branch accuracy | `GET` | `/api/calls/:callId/branches/:branchId/accuracy` | Get saved branch accuracy |
+### Simulation Usecase
+| Use case | Method | API path | Purpose |
+|---|---|---|---|
+| Branch simulation | `POST` | `/api/calls/:callId/branches/:branchId/simulate` | Simulate the next branch message |
 
 ## Database Structure
 
