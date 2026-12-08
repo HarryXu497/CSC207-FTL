@@ -33,7 +33,7 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 ### 2. Start or Resume a Call Analysis / Practice
 
 - Go to **Calls** to view existing calls or select **Import Call** to upload a call transcript.
-- Check **Sentiment** scores and the **Accuracy** panel to assess the call and identify mistakes or shortcomings.
+- Check **Sentiment** scores and the **Accuracy** panel in the right sidebar to assess the call and identify mistakes or shortcomings.
 
 ### 3. Branch and Practice Replies
 
