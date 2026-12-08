@@ -49,4 +49,3 @@ The `server` subfolder contains the actual routing logic.
 The routers are in `routers` and are once again grouped into routers by relatedness (e.g. `GET /call`, `POST /call`, `GET /call/:id` would be in the `call` folder). **Each group has its own file** (not its own folder)
 
 The `app.ts` and `routes.ts` are responsible for merging all the routers into one and creating all the appropriate repository objects, etc.
-

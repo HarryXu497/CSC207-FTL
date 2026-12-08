@@ -7,39 +7,43 @@ Genesys produces customer experience software that helps contact centers manage 
 Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 ## Table of Contents
-* [Brief User Guide](#brief-user-guide)
-* [Hosting / Installation Instructions](#hosting--installation-instructions)
-  * [Uploading Documents](#uploading-documents)
-* [Technical Overview](#technical-overview)
-  * [Sentiment](#sentiment)
-  * [Accuracy](#accuracy)
-  * [Customer Simulation](#customer-simulation)  
-* [System Architecture](#system-architecture)
-* [Clean Architecture and Usecases](#clean-architecture)
-  * [Database Usecases](#database-usecases)
-  * [Sentiment Usecases](#sentiment-usecases)
-  * [Accuracy Usecases](#accuracy-usecases)
-  * [Simulation Usecases](#simulation-usecases)
-* [Database Structure](#database-structure)
 
+- [Brief User Guide](#brief-user-guide)
+- [Hosting / Installation Instructions](#hosting--installation-instructions)
+  - [Uploading Documents](#uploading-documents)
+- [Technical Overview](#technical-overview)
+  - [Sentiment](#sentiment)
+  - [Accuracy](#accuracy)
+  - [Customer Simulation](#customer-simulation)
+- [System Architecture](#system-architecture)
+- [Clean Architecture and Usecases](#clean-architecture)
+  - [Database Usecases](#database-usecases)
+  - [Sentiment Usecases](#sentiment-usecases)
+  - [Accuracy Usecases](#accuracy-usecases)
+  - [Simulation Usecases](#simulation-usecases)
+- [Database Structure](#database-structure)
 
 ## Brief User Guide
 
 ### 1. Manage Reference Documents
-* Open **Documents** to upload and manage reference files used for retrieval-augmented responses and accuracy checks.
-* Keep policy, product, and troubleshooting documents up to date before running practice calls or evaluations.
+
+- Open **Documents** to upload and manage reference files used for retrieval-augmented responses and accuracy checks.
+- Keep policy, product, and troubleshooting documents up to date before running practice calls or evaluations.
 
 ### 2. Start or Resume a Call Analysis / Practice
-* Go to **Calls** to view existing calls or select **Import Call** to upload a call transcript.
-* Check **Sentiment** scores and the **Accuracy** panel to assess the call and identify mistakes or shortcomings.
+
+- Go to **Calls** to view existing calls or select **Import Call** to upload a call transcript.
+- Check **Sentiment** scores and the **Accuracy** panel to assess the call and identify mistakes or shortcomings.
 
 ### 3. Branch and Practice Replies
-* Click **Practice from Here** to test a different response from that point in the call.
-* Type in an alternative reply, and converse with a simulated customer based on the call up to the point of branching.
-* **Analyze Sentiment** or **Analyze Accuracy** during the branch to get scores and feedback.
-* Create new branches or switch between existing branches to compare how alternative replies change customer tone and call resolution.
+
+- Click **Practice from Here** to test a different response from that point in the call.
+- Type in an alternative reply, and converse with a simulated customer based on the call up to the point of branching.
+- **Analyze Sentiment** or **Analyze Accuracy** during the branch to get scores and feedback.
+- Create new branches or switch between existing branches to compare how alternative replies change customer tone and call resolution.
 
 ## Hosting / Installation Instructions
+
 ### Run it
 
 Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
@@ -82,6 +86,7 @@ cp packages/server/.env.example packages/server/.env
 ```
 
 ### Uploading Documents
+
 `POST /api/documents` accepts one file as `multipart/form-data`, using the field
 name `file`.
 
@@ -121,17 +126,18 @@ The accuracy analysis, as well as the customer simulation can only find document
 
 Prefer one topic per file and descriptive file names, because the file path is what is shown as the evidence source.
 
-
-
 ## Technical Overview
+
 Below is a description of the main three technical features of ReCall: sentiment, accuracy, and simulation.
 
 ### Sentiment
+
 ReCall runs GoEmotions and VAD-BERT locally on transcript text. GoEmotions classifies emotion cues, and VAD-BERT estimates valence and arousal. The app plots the resulting sentiment score per message from 0 to 100 for each speaker.
 
 `POST /api/calls/:callId/sentiment` analyzes a stored call and saves the result. `GET` on the same path reads it back. The branch routes use the branch transcript and save the result under its branch ID. Deleting the call or branch deletes its saved result. If the models are missing, analysis returns `503`.
 
 ### Accuracy
+
 Accuracy checks whether an agent’s statements agree with the ingested knowledge-base documents; it does not verify whether those documents are true. The system extracts checkable claims in the conversation, retrieves relevant document excerpts, judges each claim against that evidence, and classifies useful documents as required or recommended. It verifies cited quotes against retrieved text before accepting evidence.
 
 The score is a 0–100 weighted average: supported claims earn full credit, unsupported claims half, and contradicted claims none. Claims backed by required documents count double; non-verifiable claims are excluded. If there are no checkable claims, the score is null. Accuracy can analyze a submitted transcript without saving it, or analyze and store results for a call or practice branch.
@@ -139,6 +145,7 @@ The score is a 0–100 weighted average: supported claims earn full credit, unsu
 For more details, see [ACCURACY.md](./ACCURACY.md)
 
 ### Customer Simulation
+
 Customer simulation generates the next customer message in a saved practice branch. The server combines the branch history with relevant policy documents retrieved from Chroma, then uses an LLM to generate and save the reply. If context retrieval from policy documents is unavailable, it can continue from the practice transcript. The original call remains unchanged.
 
 For more details, see [CUSTOMER_SIMULATION.md](./CUSTOMER_SIMULATION.md)
@@ -169,52 +176,60 @@ flowchart LR
     REPO <--> VEC
     REPO <--> AI
 ```
+
 For more details on the server architecture, see [SERVER_ARCHITECTURE.md](./SERVER_ARCHITECTURE.md)
 
 ## Clean Architecture and Usecases
+
 A single use case slices looks like the following in our codebase:
+
 ```
 `HTTP Router` → `Controller (InputData)` → `Interactor` ↔ `Repository / AI` → `Presenter (OutputData)` → `HTTP Response`
 ```
 
 All routes use the `/api` prefix. `:callId` and `:branchId` are path parameters.
+
 ### Database Usecases
 
-
-| Use case | Method | API path | Purpose |
-|---|---|---|---|
-| Calls | `POST` | `/api/calls` | Create a call with its initial messages |
-| Calls | `GET` | `/api/calls` | List calls |
-| Calls | `GET` | `/api/calls/:callId` | Get a call |
-| Calls | `DELETE` | `/api/calls/:callId` | Delete a call |
-| Branches | `POST` | `/api/calls/:callId/branches` | Create a branch from a call (`branchIndex` in the request body) |
-| Branches | `GET` | `/api/calls/:callId/branches` | List a call’s branches |
-| Branches | `GET` | `/api/calls/:callId/branches/:branchId` | Get a branch |
-| Branches | `DELETE` | `/api/calls/:callId/branches/:branchId` | Delete a branch |
-| Call messages | `GET` | `/api/calls/:callId/messages` | List call messages |
-| Call messages | `POST` | `/api/calls/:callId/messages` | Add a message to a call |
-| Call messages | `GET` | `/api/calls/:callId/messages/stream` | Stream call messages |
-| Branch messages | `GET` | `/api/calls/:callId/branches/:branchId/messages` | List branch messages |
-| Branch messages | `POST` | `/api/calls/:callId/branches/:branchId/messages` | Add a message to a branch |
-| Branch messages | `GET` | `/api/calls/:callId/branches/:branchId/messages/stream` | Stream branch messages |
+| Use case        | Method   | API path                                                | Purpose                                                         |
+| --------------- | -------- | ------------------------------------------------------- | --------------------------------------------------------------- |
+| Calls           | `POST`   | `/api/calls`                                            | Create a call with its initial messages                         |
+| Calls           | `GET`    | `/api/calls`                                            | List calls                                                      |
+| Calls           | `GET`    | `/api/calls/:callId`                                    | Get a call                                                      |
+| Calls           | `DELETE` | `/api/calls/:callId`                                    | Delete a call                                                   |
+| Branches        | `POST`   | `/api/calls/:callId/branches`                           | Create a branch from a call (`branchIndex` in the request body) |
+| Branches        | `GET`    | `/api/calls/:callId/branches`                           | List a call’s branches                                          |
+| Branches        | `GET`    | `/api/calls/:callId/branches/:branchId`                 | Get a branch                                                    |
+| Branches        | `DELETE` | `/api/calls/:callId/branches/:branchId`                 | Delete a branch                                                 |
+| Call messages   | `GET`    | `/api/calls/:callId/messages`                           | List call messages                                              |
+| Call messages   | `POST`   | `/api/calls/:callId/messages`                           | Add a message to a call                                         |
+| Call messages   | `GET`    | `/api/calls/:callId/messages/stream`                    | Stream call messages                                            |
+| Branch messages | `GET`    | `/api/calls/:callId/branches/:branchId/messages`        | List branch messages                                            |
+| Branch messages | `POST`   | `/api/calls/:callId/branches/:branchId/messages`        | Add a message to a branch                                       |
+| Branch messages | `GET`    | `/api/calls/:callId/branches/:branchId/messages/stream` | Stream branch messages                                          |
 
 ### Sentiment Usecases
-| Use case | Method | API path | Purpose |
-|---|---|---|---|
-| Call sentiment | `POST` | `/api/calls/:callId/sentiment` | Analyze and save call sentiment |
-| Call sentiment | `GET` | `/api/calls/:callId/sentiment` | Get saved call sentiment |
+
+| Use case         | Method | API path                                          | Purpose                           |
+| ---------------- | ------ | ------------------------------------------------- | --------------------------------- |
+| Call sentiment   | `POST` | `/api/calls/:callId/sentiment`                    | Analyze and save call sentiment   |
+| Call sentiment   | `GET`  | `/api/calls/:callId/sentiment`                    | Get saved call sentiment          |
 | Branch sentiment | `POST` | `/api/calls/:callId/branches/:branchId/sentiment` | Analyze and save branch sentiment |
-| Branch sentiment | `GET` | `/api/calls/:callId/branches/:branchId/sentiment` | Get saved branch sentiment |
+| Branch sentiment | `GET`  | `/api/calls/:callId/branches/:branchId/sentiment` | Get saved branch sentiment        |
+
 ### Accuracy Usecases
-| Use case | Method | API path | Purpose |
-|---|---|---|---|
-| Call accuracy | `POST` | `/api/calls/:callId/accuracy` | Analyze and save call accuracy |
-| Call accuracy | `GET` | `/api/calls/:callId/accuracy` | Get saved call accuracy |
+
+| Use case        | Method | API path                                         | Purpose                          |
+| --------------- | ------ | ------------------------------------------------ | -------------------------------- |
+| Call accuracy   | `POST` | `/api/calls/:callId/accuracy`                    | Analyze and save call accuracy   |
+| Call accuracy   | `GET`  | `/api/calls/:callId/accuracy`                    | Get saved call accuracy          |
 | Branch accuracy | `POST` | `/api/calls/:callId/branches/:branchId/accuracy` | Analyze and save branch accuracy |
-| Branch accuracy | `GET` | `/api/calls/:callId/branches/:branchId/accuracy` | Get saved branch accuracy |
+| Branch accuracy | `GET`  | `/api/calls/:callId/branches/:branchId/accuracy` | Get saved branch accuracy        |
+
 ### Simulation Usecase
-| Use case | Method | API path | Purpose |
-|---|---|---|---|
+
+| Use case          | Method | API path                                         | Purpose                          |
+| ----------------- | ------ | ------------------------------------------------ | -------------------------------- |
 | Branch simulation | `POST` | `/api/calls/:callId/branches/:branchId/simulate` | Simulate the next branch message |
 
 ## Database Structure
@@ -223,39 +238,39 @@ All routes use the `/api` prefix. `:callId` and `:branchId` are path parameters.
 
 #### Call
 
-| Field          | Type        | Description                                     |
-| -------------- | ----------- | ----------------------------------------------- |
-| `topic`        | string      | Short title of the call                         |
-| `id`           | string      | A unique identifier for the call                |
-| `customerName` | string      | Name of the customer on the call                |
-| `createdAt`    | timestamp   | An ISO timestamp of when the call was uploaded  |
-
+| Field          | Type      | Description                                    |
+| -------------- | --------- | ---------------------------------------------- |
+| `topic`        | string    | Short title of the call                        |
+| `id`           | string    | A unique identifier for the call               |
+| `customerName` | string    | Name of the customer on the call               |
+| `createdAt`    | timestamp | An ISO timestamp of when the call was uploaded |
 
 #### Message
- 
-| Field      | Type      | Description                                 |
-| ---------- | --------- | ------------------------------------------- |
-| `id`       | string    | A unique identifier for the message         |
-| `role`     | string    | Who sent the message: 'agent' or 'customer' |
-| `content`  | string    | The message content                         |
-| `createdAt`| timestamp | When the message was sent                   |
+
+| Field       | Type      | Description                                 |
+| ----------- | --------- | ------------------------------------------- |
+| `id`        | string    | A unique identifier for the message         |
+| `role`      | string    | Who sent the message: 'agent' or 'customer' |
+| `content`   | string    | The message content                         |
+| `createdAt` | timestamp | When the message was sent                   |
 
 #### Branch
+
 The `Branch` entity extends the `Call` entity. Below are the additional fields.
 
-| Field         | Type        | Description                                  |
-| ------------- | ----------- | -------------------------------------------- |
-| `parentId`    | string      | The id of the call this branch belongs to    |
-| `branchIndex` | int         | Index in the call's messages where it starts |
+| Field         | Type   | Description                                  |
+| ------------- | ------ | -------------------------------------------- |
+| `parentId`    | string | The id of the call this branch belongs to    |
+| `branchIndex` | int    | Index in the call's messages where it starts |
 
 ### Sentiment
 
 Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sentiment/{callId}` with one field, `messageSentiments`.
 
-| Field      | Type              | Description                                      |
-| ---------- | ----------------- | ------------------------------------------------ |
-| `messageId`| string            | The id of the message this sentiment refers to   |
-| `result`   | `SentimentResult` | Either reports successful, with a score from -1 to +1, or reports unsuccessful with a reason (`empty` \| `not_a_string` \| `too_long`) |
+| Field       | Type              | Description                                                                                                                            |
+| ----------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `messageId` | string            | The id of the message this sentiment refers to                                                                                         |
+| `result`    | `SentimentResult` | Either reports successful, with a score from -1 to +1, or reports unsuccessful with a reason (`empty` \| `not_a_string` \| `too_long`) |
 
 ### Documents (Chroma vector store)
 
@@ -287,4 +302,3 @@ Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
 `DocumentFinding`: `source` (file path), `reason` (string), `usedByAgent` (boolean).
 
 The analyzed transcript is a list of `TranscriptMessage`: the `role` and `content` of a `Message`.
-
