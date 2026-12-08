@@ -65,6 +65,30 @@ describe('RagCustomerDebriefGenerator', () => {
     },
   );
 
+  it('accepts a debrief wrapped in a JSON code fence', async () => {
+    const complete = vi
+      .fn<LlmClient['complete']>()
+      .mockResolvedValue('```json\n' + JSON.stringify(debrief) + '\n```');
+    const generator = new RagCustomerDebriefGenerator({ search: async () => [] }, { complete });
+
+    await expect(generator.generate(input)).resolves.toEqual(debrief);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries invalid output once without retrieving the documents again', async () => {
+    const search = vi.fn<Retriever['search']>().mockResolvedValue([]);
+    const complete = vi
+      .fn<LlmClient['complete']>()
+      .mockResolvedValueOnce('{}')
+      .mockResolvedValueOnce(JSON.stringify(debrief));
+    const generator = new RagCustomerDebriefGenerator({ search }, { complete });
+
+    await expect(generator.generate(input)).resolves.toEqual(debrief);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(complete.mock.calls[1]![0].user).toContain('Your previous reply was rejected');
+  });
+
   it('can initialize from the transcript if retrieval fails', async () => {
     const complete = vi.fn<LlmClient['complete']>().mockResolvedValue(JSON.stringify(debrief));
 
