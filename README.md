@@ -49,6 +49,24 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 ## Hosting / Installation Instructions
 
+ReCall runs as two local processes: an Express API on port `4000` and a React web app on port `5173`. Browsing calls, branching and practising need only Node. Each AI feature needs some extra setup, so you can switch on only the features you want:
+
+| Feature                                                              | What it needs                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------- |
+| Calls, branches and practice messages                                | Node.js only                                   |
+| [Sentiment analysis](#sentiment-analysis-setup)                      | Sentiment models downloaded once (Python `hf`) |
+| [Customer simulation](#customer-simulation-setup)                    | An OpenAI API key                              |
+| [Accuracy and document uploads](#accuracy-and-document-upload-setup) | An OpenAI API key and a running Chroma server  |
+| [Saving data between restarts](#firestore-setup)                     | A Firebase project with Firestore              |
+
+### Prerequisites
+
+- **Node.js 20 or later** (24 recommended) and npm. Check with `node -v`.
+- **Git**, to clone the repository.
+- **Python 3 and pip**, only for the sentiment models and Chroma.
+- **An OpenAI API key**, only for simulation, accuracy and document uploads.
+- **A Firebase project**, only if you want data to persist.
+
 ### Run it
 
 Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
