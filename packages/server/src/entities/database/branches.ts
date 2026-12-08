@@ -8,9 +8,9 @@ import type { Call } from './calls';
  * relevant company excerpts. It is saved on the branch so later replies use the same
  * starting facts instead of generating a different debrief each time. This basically ensures that RAG is
  * used to ground customers into realistic and on topic requests for the agent, but since RAG has access to
- * all compnay information, it doesnt make sense to provide all that info to a fake customer if we want to keep
- * simulation realistic. Thus we make this debreif to cherry pick what the customer needs to stay grounded. And give this
- * to the fake customer instead of the rag ouput
+ * all company information, it doesnt make sense to provide all that info to a fake customer if we want to keep
+ * simulation realistic. Thus we make this debrief to cherry pick what the customer needs to stay grounded. And give this
+ * to the fake customer instead of the rag output
  *
  * The debrief stays unchanged as the conversation continues. New information is
  * provided to the reply model through the current branch history.
