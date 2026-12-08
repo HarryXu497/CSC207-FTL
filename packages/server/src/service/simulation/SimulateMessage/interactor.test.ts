@@ -89,6 +89,19 @@ describe('SimulateMessageInteractor', () => {
     expect(presenter.present).not.toHaveBeenCalled();
   });
 
+  it('rethrows unexpected failures without presenting a result', async () => {
+    const error = new Error('The LLM request timed out.');
+    vi.mocked(simulation.simulateCustomerReply).mockRejectedValueOnce(error);
+
+    await expect(
+      interactor.handle({ callId: call.id, branchId: branch.id, expectedLastMessageId }, presenter),
+    ).rejects.toBe(error);
+
+    expect(presenter.present).not.toHaveBeenCalled();
+    expect(presenter.presentNotFound).not.toHaveBeenCalled();
+    expect(presenter.presentConflict).not.toHaveBeenCalled();
+  });
+
   it('presents a conflict when the conversation changes', async () => {
     const error = new SimulationConflictError(
       'The conversation changed while generating the reply.',
