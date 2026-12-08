@@ -4,106 +4,100 @@ A CSC207H1 Fall 2026 Project, for the [Focus in Technology Leadership](https://w
 
 Genesys produces customer experience software that helps contact centers manage everything they could need. The problem domain we were given was to create a software that could help call center agents improve their performance. ReCall does this by simulating customers from agents' past conversations, allowing them to revisit real interactions, identify areas for improvement, and practice alternative responses to moments they found challenging. By grounding training in actual customer interactions, ReCall provides a more personalized and relevant learning experience than generic training examples.
 
-## Run it
+Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
 
-Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
-account.
+## Table of Contents
+* [Code Architecture](##code-architecture)
+  * [Sentiment](###sentiment)
+  * [Accuracy](###accuracy)
+  * [Customer Simulation](###customer-simulation)
+* [System Architecture](##system-architecture)
+* [Brief User Guide](##brief-user-guide)
+* [Hosting/Installation Instructions](##hosting--installation-instructions)
+  * [Uploading Documents](###uploading-documents)
 
-```bash
-npm install
-npm run dev
-```
+## Code Architecture
+### Sentiment
+ReCall runs GoEmotions and VAD-BERT locally on transcript text. GoEmotions
+classifies emotion cues, and VAD-BERT estimates valence and arousal. The app
+plots the resulting sentiment score per message from −1 to +1 for each speaker.
 
-Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
+`POST /api/calls/:callId/sentiment` analyzes a stored call and saves the result.
+`GET` on the same path reads it back. The branch routes use the branch transcript
+and save the result under its branch ID. Deleting the call or branch deletes its
+saved result. If the models are missing, analysis returns `503`. Install them
+with `npm run models:download`, or set `MODEL_DIR` to an existing installation.
 
-|                   |                                    |
-| ----------------- | ---------------------------------- |
-| Web app           | <http://localhost:5173>            |
-| API               | <http://localhost:4000/api/calls>  |
-| Is the API alive? | <http://localhost:4000/api/health> |
+### Accuracy
+The accuracy metric answers: **did the agent say things that agree with our knowledge base?** It checks what the agent said against the RAG documents. It does not check whether those documents are true in the real world, so it is only as good as the knowledge base behind it.
 
-## Commands
-
-| Command             | What it does                                          |
-| ------------------- | ----------------------------------------------------- |
-| `npm run dev`       | API + web app together                                |
-| `npm test`          | Run the tests                                         |
-| `npm run lint`      | ESLint                                                |
-| `npm run format`    | Prettier                                              |
-| `npm run typecheck` | TypeScript, no output emitted                         |
-| `npm run check`     | format + lint + typecheck + test — run before pushing |
-| `npm run build`     | Production web bundle into `packages/web/dist/`       |
-
-## Layout
+#### Flow
 
 ```
-packages/
-  shared/   the TypeScript types both sides import — the API contract
-  server/   Express API + the two storage implementations
-  web/      React UI (one component)
+transcript ──► 1. Extract   LLM lists the checkable claims the agent made
+                    │
+                    ▼
+               2. Retrieve  RAG returns knowledge-base chunks for each claim
+                    │       (and for each customer question, to find documents the agent should have used)
+                    ▼
+               3. Judge     LLM rules on each claim using ONLY those chunks.
+                    │       supported / contradicted / unsupported / not_verifiable, with a quote.
+                    │       Code checks the quote really appears in the chunk, otherwise the
+                    │       verdict is downgraded to unsupported.
+                    ▼
+               4. Classify  LLM sorts the retrieved documents into required / recommended
+                    │
+                    ▼
+               5. Score     plain code, no LLM: a 0-100 weighted average of the verdicts
 ```
 
-## Storage
+- **Input:** the call's `messages` (each a `{ role, content }` with role `agent` or `customer`) and an optional `topic`.
+- **Output:** an `Accuracy` object (see [Database Structure](#accuracy-1)).
+- **RAG interaction:** read-only. It calls `search(query, limit)` on a `Retriever` and never writes to the knowledge base, so `ChromaRetriever` or `InMemoryRetriever` both work.
+- **Endpoint:** `POST /api/accuracy/analyze` takes a transcript and returns the result without storing it. `POST /api/calls/:callId/accuracy` analyzes a stored call and saves the result (Firestore `accuracy/{callId}`, or memory), and `GET` on the same path reads it back; deleting a call deletes its result. Branches work the same way under `/api/calls/:callId/branches/:branchId/accuracy` (stored under `accuracy/{branchId}`), using the same use case with the branch's message collection. If no accuracy repository is configured, the saved-result routes answer `503`. Set `OPENAI_API_KEY` (and the `CHROMA_*` settings) in `packages/server/.env` to enable it; without a key it answers `503`.
+- **Limits:** at most 200 messages and 30,000 characters of message text per request (`400` otherwise). JSON bodies over 100 KB get `413`, and unreadable JSON gets `400`.
 
-Defaults to an in-memory `Map`, so the app runs with no setup and resets on
-restart. Both implementations satisfy the same `CallRepository` interface, so
-switching is one environment variable and no code change:
+#### Code
 
-```bash
-cp packages/server/.env.example packages/server/.env
-# then set DATA_BACKEND=firestore and add your Firebase project id + key path
-```
+The metric follows the same layers as the rest of the server:
 
-## API
+| Layer        | Where                                     | What                                                                                        |
+| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `entities`   | `entities/accuracy/`                      | Claim and result types, and `scoring.ts` (the scoring rules)                                |
+| `repository` | `repository/llm/`                         | `LlmClient` port, its LangChain adapter, and `completeJson` (validated JSON)                |
+| `repository` | `repository/accuracy/`                    | `AccuracyAnalyzer` port and `LlmAccuracyAnalyzer`: prompts, schemas, RAG lookups            |
+| `service`    | `service/accuracy/AnalyzeAccuracy/`       | The use case: input/output boundaries, the interactor (scoring) and the presenter           |
+| `service`    | `service/accuracy/AnalyzeStoredAccuracy/` | The use case for a stored call or branch: loads it, checks the transcript, saves the result |
+| `service`    | `service/accuracy/controller.ts`          | Request parsing and routing                                                                 |
+| `server`     | `routes.ts`, `index.ts`                   | Mounts the controller; builds the OpenAI and Chroma adapters from the environment           |
 
-| Method | Path                                              | Body                                         | Returns                                                                                      |
-| ------ | ------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| GET    | `/api/health`                                     | —                                            | `{ status, backend }`                                                                        |
-| GET    | `/api/calls`                                      | —                                            | `{ calls: Call[] }`                                                                          |
-| POST   | `/api/calls`                                      | `{ callData, messageData }`                  | `201 { call }`                                                                               |
-| POST   | `/api/accuracy/analyze`                           | `{ messages, topic? }`                       | `200 { accuracy }` (`503` if not configured, `502` on unusable model output)                 |
-| POST   | `/api/documents`                                  | Multipart form data: `file`                  | `201 { document }`                                                                           |
-| POST   | `/api/calls/:callId/accuracy`                     | none (analyzes the stored transcript)        | `200 { accuracy }`, saved under the call (`404` unknown call, `503`, `502` as above)         |
-| GET    | `/api/calls/:callId/accuracy`                     | none                                         | `200 { accuracy }`, or `404` if the call has not been analyzed                               |
-| POST   | `/api/calls/:callId/sentiment`                    | none (analyzes the stored transcript)        | `200 { messageSentiments }`, saved under the call (`404` unknown call, `503` without models) |
-| GET    | `/api/calls/:callId/sentiment`                    | none                                         | `200 { messageSentiments }`, or `404` if the call has not been analyzed                      |
-| POST   | `/api/calls/:callId/branches/:branchId/accuracy`  | none (analyzes the stored branch transcript) | `200 { accuracy }`, saved under the branch (`404` unknown branch, `503`, `502` as above)     |
-| GET    | `/api/calls/:callId/branches/:branchId/accuracy`  | none                                         | `200 { accuracy }`, or `404` if the branch has not been analyzed                             |
-| POST   | `/api/calls/:callId/branches/:branchId/sentiment` | none (analyzes the stored branch transcript) | `200 { messageSentiments }`, saved under the branch                                          |
-| GET    | `/api/calls/:callId/branches/:branchId/sentiment` | none                                         | `200 { messageSentiments }`, or `404` if the branch has not been analyzed                    |
+All prompts are in `repository/accuracy/prompts.ts` and carry a `PROMPT_VERSION`.
 
-## Document uploads
+#### Scoring
 
-`POST /api/documents` accepts one file as `multipart/form-data`, using the field
-name `file`.
+| Verdict          | Credit | Meaning                                                    |
+| ---------------- | ------ | ---------------------------------------------------------- |
+| `supported`      | 1      | The documents clearly confirm the claim                    |
+| `unsupported`    | 0.5    | The documents neither confirm nor contradict it            |
+| `contradicted`   | 0      | The documents say something different                      |
+| `not_verifiable` | -      | Not a checkable fact (or could not be judged); not counted |
 
-Allowed filename extensions are `.txt`, `.md`, and `.pdf` (case-insensitive).
-The maximum file size is **10 MiB (10,485,760 bytes)**.
+`score` is the weighted average of the credits, scaled to 0-100. A claim backed by a **required** document counts double. If the agent made no checkable claims, `score` is `null` (nothing to score), not 0.
 
-Set `RAG_ENABLED=true` and `OPENAI_API_KEY` in `packages/server/.env` and start
-Chroma (`CHROMA_URL` defaults to `http://localhost:8000`). Successful uploads are
-ingested before `201` is returned; `document.chunksStored` reports the chunk count.
+#### Required and recommended documents
 
-Multer receives and saves the file. `DocumentsController` maps the upload to
-plain input data for `UploadDocumentInteractor`, which uses an output boundary
-to pass the result to `UploadDocumentPresenter`. The presenter sends the HTTP
-response. The use case's input, output, interactor, and presenter are in
-`packages/server/src/service/documents/UploadDocument/`.
+For every call, the documents the knowledge base returns are sorted by how much the agent needed them. This is judged from what the **customer asked for**, not from what the agent happened to say.
 
-### Upload errors
+| Role           | Meaning                                                                                                                                   | Effect                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `required`     | The agent must state this document's content correctly to resolve the customer's issue (the governing policy, price, rule, or procedure). | Claims backed by it weigh double in the score             |
+| `recommended`  | Relevant and useful (background, related options, tips), but the issue can be resolved without it.                                        | Reported as coaching suggestions; never changes the score |
+| _(irrelevant)_ | Not useful for this customer's issue.                                                                                                     | Dropped from the result                                   |
 
-| Status | Meaning                                                           |
-| ------ | ----------------------------------------------------------------- |
-| 400    | Missing or invalid upload, or a document with no ingestible text. |
-| 413    | File exceeds the 10 MiB size limit.                               |
-| 415    | Unsupported filename extension.                                   |
-| 503    | Document ingestion is disabled.                                   |
-| 500    | Unexpected server or storage failure.                             |
+Each listed document also has `usedByAgent`: whether at least one of the agent's claims was supported or contradicted by it. A **required document with `usedByAgent: false`** means the agent never touched something they needed to, which is the clearest signal for coaching.
 
-Errors use the shape `{ "error": { "message": "..." } }`.
 
-## Customer simulation
-
+### Customer Simulation
 Simulation generates the next customer message in a practice branch. The user plays
 the agent. The server loads the saved branch history, retrieves relevant company
 documents, asks the LLM for a customer reply, and saves that reply to the branch.
@@ -115,7 +109,7 @@ analysis. Both features use the same Chroma collection and embedding model for
 policy retrieval. If retrieval is unavailable, simulation can continue from the
 practice transcript. Accuracy requires indexed policy evidence.
 
-### Run practice with both analyses
+#### Run practice with both analyses
 
 Use Node 24. From the repo root, run `npm ci`. Copy
 `packages/server/.env.example` to `packages/server/.env` if needed, then set your
@@ -180,20 +174,7 @@ within a server instance. Success and failure both release that pending request,
 a failed generation can be retried. This does not coordinate model calls across
 multiple server instances; the database guard still prevents duplicate customer saves.
 
-## Sentiment Analysis
-
-ReCall runs GoEmotions and VAD-BERT locally on transcript text. GoEmotions
-classifies emotion cues, and VAD-BERT estimates valence and arousal. The app
-plots the resulting sentiment score per message from −1 to +1 for each speaker.
-
-`POST /api/calls/:callId/sentiment` analyzes a stored call and saves the result.
-`GET` on the same path reads it back. The branch routes use the branch transcript
-and save the result under its branch ID. Deleting the call or branch deletes its
-saved result. If the models are missing, analysis returns `503`. Install them
-with `npm run models:download`, or set `MODEL_DIR` to an existing installation.
-
-## Server Architecture
-
+## System Architecture
 The server is split into three layers:
 
 1. `repository`
@@ -269,78 +250,101 @@ The routers are in `routers` and are once again grouped into routers by relatedn
 
 The `app.ts` and `routes.ts` are responsible for merging all the routers into one and creating all the appropriate repository objects, etc.
 
-## Accuracy
 
-The accuracy metric answers: **did the agent say things that agree with our knowledge base?** It checks what the agent said against the RAG documents. It does not check whether those documents are true in the real world, so it is only as good as the knowledge base behind it.
+## Brief User Guide
+## Hosting / Installation Instructions
+### Run it
 
-### Flow
+Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
+account.
 
-```
-transcript ──► 1. Extract   LLM lists the checkable claims the agent made
-                    │
-                    ▼
-               2. Retrieve  RAG returns knowledge-base chunks for each claim
-                    │       (and for each customer question, to find documents the agent should have used)
-                    ▼
-               3. Judge     LLM rules on each claim using ONLY those chunks.
-                    │       supported / contradicted / unsupported / not_verifiable, with a quote.
-                    │       Code checks the quote really appears in the chunk, otherwise the
-                    │       verdict is downgraded to unsupported.
-                    ▼
-               4. Classify  LLM sorts the retrieved documents into required / recommended
-                    │
-                    ▼
-               5. Score     plain code, no LLM: a 0-100 weighted average of the verdicts
+```bash
+npm install
+npm run dev
 ```
 
-- **Input:** the call's `messages` (each a `{ role, content }` with role `agent` or `customer`) and an optional `topic`.
-- **Output:** an `Accuracy` object (see [Database Structure](#accuracy-1)).
-- **RAG interaction:** read-only. It calls `search(query, limit)` on a `Retriever` and never writes to the knowledge base, so `ChromaRetriever` or `InMemoryRetriever` both work.
-- **Endpoint:** `POST /api/accuracy/analyze` takes a transcript and returns the result without storing it. `POST /api/calls/:callId/accuracy` analyzes a stored call and saves the result (Firestore `accuracy/{callId}`, or memory), and `GET` on the same path reads it back; deleting a call deletes its result. Branches work the same way under `/api/calls/:callId/branches/:branchId/accuracy` (stored under `accuracy/{branchId}`), using the same use case with the branch's message collection. If no accuracy repository is configured, the saved-result routes answer `503`. Set `OPENAI_API_KEY` (and the `CHROMA_*` settings) in `packages/server/.env` to enable it; without a key it answers `503`.
-- **Limits:** at most 200 messages and 30,000 characters of message text per request (`400` otherwise). JSON bodies over 100 KB get `413`, and unreadable JSON gets `400`.
+Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
 
-### Code
+|                   |                                    |
+| ----------------- | ---------------------------------- |
+| Web app           | <http://localhost:5173>            |
+| API               | <http://localhost:4000/api/calls>  |
+| Is the API alive? | <http://localhost:4000/api/health> |
 
-The metric follows the same layers as the rest of the server:
+### API Commands
 
-| Layer        | Where                                     | What                                                                                        |
-| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `entities`   | `entities/accuracy/`                      | Claim and result types, and `scoring.ts` (the scoring rules)                                |
-| `repository` | `repository/llm/`                         | `LlmClient` port, its LangChain adapter, and `completeJson` (validated JSON)                |
-| `repository` | `repository/accuracy/`                    | `AccuracyAnalyzer` port and `LlmAccuracyAnalyzer`: prompts, schemas, RAG lookups            |
-| `service`    | `service/accuracy/AnalyzeAccuracy/`       | The use case: input/output boundaries, the interactor (scoring) and the presenter           |
-| `service`    | `service/accuracy/AnalyzeStoredAccuracy/` | The use case for a stored call or branch: loads it, checks the transcript, saves the result |
-| `service`    | `service/accuracy/controller.ts`          | Request parsing and routing                                                                 |
-| `server`     | `routes.ts`, `index.ts`                   | Mounts the controller; builds the OpenAI and Chroma adapters from the environment           |
+| Command             | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `npm run dev`       | API + web app together                                |
+| `npm test`          | Run the tests                                         |
+| `npm run lint`      | ESLint                                                |
+| `npm run format`    | Prettier                                              |
+| `npm run typecheck` | TypeScript, no output emitted                         |
+| `npm run check`     | format + lint + typecheck + test — run before pushing |
+| `npm run build`     | Production web bundle into `packages/web/dist/`       |
 
-All prompts are in `repository/accuracy/prompts.ts` and carry a `PROMPT_VERSION`.
+### Storage
 
-### Scoring
+Defaults to an in-memory `Map`, so the app runs with no setup and resets on
+restart. Both implementations satisfy the same `CallRepository` interface, so
+switching is one environment variable and no code change:
 
-| Verdict          | Credit | Meaning                                                    |
-| ---------------- | ------ | ---------------------------------------------------------- |
-| `supported`      | 1      | The documents clearly confirm the claim                    |
-| `unsupported`    | 0.5    | The documents neither confirm nor contradict it            |
-| `contradicted`   | 0      | The documents say something different                      |
-| `not_verifiable` | -      | Not a checkable fact (or could not be judged); not counted |
+```bash
+cp packages/server/.env.example packages/server/.env
+# then set DATA_BACKEND=firestore and add your Firebase project id + key path
+```
 
-`score` is the weighted average of the credits, scaled to 0-100. A claim backed by a **required** document counts double. If the agent made no checkable claims, `score` is `null` (nothing to score), not 0.
+### API
 
-### Required and recommended documents
+| Method | Path                                              | Body                                         | Returns                                                                                      |
+| ------ | ------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| GET    | `/api/health`                                     | —                                            | `{ status, backend }`                                                                        |
+| GET    | `/api/calls`                                      | —                                            | `{ calls: Call[] }`                                                                          |
+| POST   | `/api/calls`                                      | `{ callData, messageData }`                  | `201 { call }`                                                                               |
+| POST   | `/api/accuracy/analyze`                           | `{ messages, topic? }`                       | `200 { accuracy }` (`503` if not configured, `502` on unusable model output)                 |
+| POST   | `/api/documents`                                  | Multipart form data: `file`                  | `201 { document }`                                                                           |
+| POST   | `/api/calls/:callId/accuracy`                     | none (analyzes the stored transcript)        | `200 { accuracy }`, saved under the call (`404` unknown call, `503`, `502` as above)         |
+| GET    | `/api/calls/:callId/accuracy`                     | none                                         | `200 { accuracy }`, or `404` if the call has not been analyzed                               |
+| POST   | `/api/calls/:callId/sentiment`                    | none (analyzes the stored transcript)        | `200 { messageSentiments }`, saved under the call (`404` unknown call, `503` without models) |
+| GET    | `/api/calls/:callId/sentiment`                    | none                                         | `200 { messageSentiments }`, or `404` if the call has not been analyzed                      |
+| POST   | `/api/calls/:callId/branches/:branchId/accuracy`  | none (analyzes the stored branch transcript) | `200 { accuracy }`, saved under the branch (`404` unknown branch, `503`, `502` as above)     |
+| GET    | `/api/calls/:callId/branches/:branchId/accuracy`  | none                                         | `200 { accuracy }`, or `404` if the branch has not been analyzed                             |
+| POST   | `/api/calls/:callId/branches/:branchId/sentiment` | none (analyzes the stored branch transcript) | `200 { messageSentiments }`, saved under the branch                                          |
+| GET    | `/api/calls/:callId/branches/:branchId/sentiment` | none                                         | `200 { messageSentiments }`, or `404` if the branch has not been analyzed                    |
 
-For every call, the documents the knowledge base returns are sorted by how much the agent needed them. This is judged from what the **customer asked for**, not from what the agent happened to say.
 
-| Role           | Meaning                                                                                                                                   | Effect                                                    |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `required`     | The agent must state this document's content correctly to resolve the customer's issue (the governing policy, price, rule, or procedure). | Claims backed by it weigh double in the score             |
-| `recommended`  | Relevant and useful (background, related options, tips), but the issue can be resolved without it.                                        | Reported as coaching suggestions; never changes the score |
-| _(irrelevant)_ | Not useful for this customer's issue.                                                                                                     | Dropped from the result                                   |
+### Uploading Documents
+`POST /api/documents` accepts one file as `multipart/form-data`, using the field
+name `file`.
 
-Each listed document also has `usedByAgent`: whether at least one of the agent's claims was supported or contradicted by it. A **required document with `usedByAgent: false`** means the agent never touched something they needed to, which is the clearest signal for coaching.
+Allowed filename extensions are `.txt`, `.md`, and `.pdf` (case-insensitive).
+The maximum file size is **10 MiB (10,485,760 bytes)**.
 
-#### What a company should put in the knowledge base
+Set `RAG_ENABLED=true` and `OPENAI_API_KEY` in `packages/server/.env` and start
+Chroma (`CHROMA_URL` defaults to `http://localhost:8000`). Successful uploads are
+ingested before `201` is returned; `document.chunksStored` reports the chunk count.
 
-The analysis can only find documents that were ingested, so coverage matters.
+Multer receives and saves the file. `DocumentsController` maps the upload to
+plain input data for `UploadDocumentInteractor`, which uses an output boundary
+to pass the result to `UploadDocumentPresenter`. The presenter sends the HTTP
+response. The use case's input, output, interactor, and presenter are in
+`packages/server/src/service/documents/UploadDocument/`.
+
+#### Upload Errors
+
+| Status | Meaning                                                           |
+| ------ | ----------------------------------------------------------------- |
+| 400    | Missing or invalid upload, or a document with no ingestible text. |
+| 413    | File exceeds the 10 MiB size limit.                               |
+| 415    | Unsupported filename extension.                                   |
+| 503    | Document ingestion is disabled.                                   |
+| 500    | Unexpected server or storage failure.                             |
+
+Errors use the shape `{ "error": { "message": "..." } }`.
+
+#### Recommended Documents for Knowledge Base
+
+The accuracy analysis, as well as the customer simulation can only find documents that were ingested, so coverage matters.
 
 | Priority    | Document types                                                                                                                                                                                 | Why                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -348,6 +352,34 @@ The analysis can only find documents that were ingested, so coverage matters.
 | Recommended | FAQs, troubleshooting guides, escalation paths, tone and style guides, promotions, past resolved cases                                                                                         | Improve answers and coaching, but are not the source of truth |
 
 Prefer one topic per file and descriptive file names, because the file path is what is shown as the evidence source.
+
+## Layout
+
+```
+packages/
+  shared/   the TypeScript types both sides import — the API contract
+  server/   Express API + the two storage implementations
+  web/      React UI (one component)
+```
+
+
+## Document uploads
+
+
+## Customer simulation
+
+
+## Sentiment Analysis
+
+
+
+## Server Architecture
+
+
+## Accuracy
+
+
+
 
 ## Database Structure
 
