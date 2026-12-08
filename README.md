@@ -136,8 +136,12 @@ Accuracy checks whether an agent’s statements agree with the ingested knowledg
 
 The score is a 0–100 weighted average: supported claims earn full credit, unsupported claims half, and contradicted claims none. Claims backed by required documents count double; non-verifiable claims are excluded. If there are no checkable claims, the score is null. Accuracy can analyze a submitted transcript without saving it, or analyze and store results for a call or practice branch.
 
+For more details, see [ACCURACY.md](./ACCURACY.md)
+
 ### Customer Simulation
 Customer simulation generates the next customer message in a saved practice branch. The server combines the branch history with relevant policy documents retrieved from Chroma, then uses an LLM to generate and save the reply. If context retrieval from policy documents is unavailable, it can continue from the practice transcript. The original call remains unchanged.
+
+For more details, see [CUSTOMER_SIMULATION.md](./CUSTOMER_SIMULATION.md)
 
 ## System Architecture
 
