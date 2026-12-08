@@ -78,14 +78,8 @@ For more details on the server architecture, see [SERVER_ARCHITECTURE.md](./SERV
 
 ### Clean Architecture
 A single use case slices looks like the following in our codebase:
-
-```mermaid
-flowchart LR
-    REQ["HTTP Request\n(Router)"] --> CTRL["Controller\n(Maps to InputData)"]
-    CTRL --> INT["Interactor\n(Executes Use Case)"]
-    INT <--> REPO["Repository / AI Interface\n(Data & Models)"]
-    INT --> PRES["Presenter\n(Formats OutputData)"]
-    PRES --> RES["HTTP Response"]
+```
+`HTTP Router` → `Controller (InputData)` → `Interactor` ↔ `Repository / AI` → `Presenter (OutputData)` → `HTTP Response`
 ```
 
 ### Database Structure
