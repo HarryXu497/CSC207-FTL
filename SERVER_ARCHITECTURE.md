@@ -1,4 +1,4 @@
-# System Architecture
+# Server Architecture
 
 The server is split into three layers:
 
