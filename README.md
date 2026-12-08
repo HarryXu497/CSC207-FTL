@@ -20,19 +20,19 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
 ```mermaid
 flowchart TD
     subgraph WEB["packages/web/src"]
-        PAGES["Pages (Calls, NewCall, Documents,\nCallAnalysis, BranchSimulation, BranchAnalysis)"]
-        UI["Components (Conversation, Message,\nNavBar, Score, Practice* Panels)"]
-        CLIENT["Hooks & API Client (api.ts,\nuseMessageStream, useStoredBranchAnalysis)"]
+        PAGES["Web Pages"]
+        UI["React Components"]
+        CLIENT["Hooks & API Client"]
 
         PAGES --> UI
         PAGES --> CLIENT
     end
 
     subgraph SERVER["packages/server/src"]
-        HTTP["server/ (app, routes, upload middleware, routers)"]
+        HTTP["server/ (upload middleware, routers, etc.)"]
         SVC["service/ (Controllers & Use Cases:\ninput, interactor, output, presenter)"]
         ENT["entities/ & config/ (Domain models & settings)"]
-        REPO["repository/ (database, rag, llm,\nsentiment, simulation, accuracy)"]
+        REPO["repository/ (database, sentiment\n simulation, accuracy)"]
 
         HTTP --> SVC
         SVC --> ENT
