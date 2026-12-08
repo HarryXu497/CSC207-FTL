@@ -67,23 +67,50 @@ ReCall runs as two local processes: an Express API on port `4000` and a React we
 - **An OpenAI API key**, only for simulation, accuracy and document uploads.
 - **A Firebase project**, only if you want data to persist.
 
-### Run it
-
-Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
-account.
+### 1. Clone and install
 
 ```bash
-npm install
+git clone https://github.com/HarryXu497/CSC207-FTL.git
+cd CSC207-FTL
+npm ci
+```
+
+### 2. Create the server's environment file
+
+All server settings live in `packages/server/.env`. Start from the example file:
+
+```bash
+cp packages/server/.env.example packages/server/.env
+```
+
+On Windows PowerShell, use `Copy-Item packages/server/.env.example packages/server/.env`. The `.env` file is gitignored, so your keys are never committed.
+
+### 3. Start the app
+
+```bash
 npm run dev
 ```
 
-Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
+Open <http://localhost:5173>. With the default settings, calls are stored in memory: two sample calls are loaded, and everything resets when the server restarts.
+
+The server prints which features are on when it starts. With no extra setup, you will see:
+
+```
+  ReCall API running
+  -> http://localhost:4000/api/health
+  storage: memory (resets on restart)
+  simulation: disabled
+  sentiment: disabled (run npm run models:download and restart)
+  accuracy: disabled (no OPENAI_API_KEY)
+```
 
 |                   |                                    |
 | ----------------- | ---------------------------------- |
 | Web app           | <http://localhost:5173>            |
 | API               | <http://localhost:4000/api/calls>  |
 | Is the API alive? | <http://localhost:4000/api/health> |
+
+Restart `npm run dev` after changing `.env` or downloading models.
 
 ### API Commands
 
