@@ -29,11 +29,17 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 - Open **Documents** to upload and manage reference files used for retrieval-augmented responses and accuracy checks.
 - Keep policy, product, and troubleshooting documents up to date before running practice calls or evaluations.
+![Upload Document Page](readme_assets/ReCall%20-%20Document%20Upload%20Page.png)
+
 
 ### 2. Start or Resume a Call Analysis / Practice
 
 - Go to **Calls** to view existing calls or select **Import Call** to upload a call transcript.
-- Check **Sentiment** scores and the **Accuracy** panel in the right sidebar to assess the call and identify mistakes or shortcomings.
+![Calls Page](readme_assets/ReCall%20-%20Calls%20Page.png)
+
+- Check **Sentiment** scores and the **Accuracy** panel to assess the call and identify mistakes or shortcomings.
+![Call Analysis Page](readme_assets/ReCall%20-%20Call%20Analysis%20Page.png)
+
 
 ### 3. Branch and Practice Replies
 
@@ -41,6 +47,7 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 - Type in an alternative reply, and converse with a simulated customer based on the call up to the point of branching.
 - **Analyze Sentiment** or **Analyze Accuracy** during the branch to get scores and feedback.
 - Create new branches or switch between existing branches to compare how alternative replies change customer tone and call resolution.
+![Branch Simulation Page](readme_assets/ReCall%20-%20Branch%20Simulation%20Page.png)
 
 ## Hosting / Installation Instructions
 
