@@ -17,6 +17,8 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
   * [Uploading Documents](#uploading-documents)
 
 ## Code Architecture
+The diagram below illustrates the high-level module structure and dependency flow of the CSC207-FTL monorepo, splitting the application into a React/TypeScript frontend (packages/web) and a layered Node.js/TypeScript backend (packages/server).
+
 ```mermaid
 flowchart TD
     subgraph WEB["packages/web/src"]
