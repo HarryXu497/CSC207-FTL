@@ -171,7 +171,6 @@ The analysed transcript is a list of `TranscriptMessage`: the `role` and `conten
 ### 2. Start or Resume a Call Analysis / Practice
 * Go to **Calls** to view existing calls or select **Import Call** to upload a call transcript.
 * Check **Sentiment** scores and the **Accuracy** panel to assess the call and identify mistakes or shortcomings.
-* Send replies during a live session; the simulated customer responds over streaming messages (`useMessageStream`) while sentiment and accuracy panels update alongside the thread.
 
 ### 3. Branch and Practice Replies
 * Click **Practice from Here** to test a different response from that point in the call
