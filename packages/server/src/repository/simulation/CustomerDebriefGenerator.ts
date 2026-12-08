@@ -11,7 +11,7 @@
 import { z } from 'zod';
 import type { Call, CustomerDebrief, Document, Message } from 'src/entities';
 import { LlmOutputError } from 'src/errors';
-import type { LlmClient } from '../llm';
+import { completeJson, type LlmClient } from '../llm';
 import type { Retriever } from '../rag/retriever';
 import { buildSimulationRetrievalQuery } from './context';
 
@@ -104,8 +104,8 @@ export class RagCustomerDebriefGenerator implements CustomerDebriefGenerator {
    * Retrieves relevant company excerpts and generates a validated debrief.
    *
    * Searches for up to five excerpts. If retrieval fails, generation continues
-   * using the scenario and transcript alone. Invalid model output is rejected
-   * instead of being saved as the customer's starting context.
+   * using the scenario and transcript alone. Invalid model output is retried
+   * once before being rejected.
    *
    * @param input - Contains the scenario and conversation before the branch point
    * @returns the parsed and validated customer debrief
@@ -125,7 +125,7 @@ export class RagCustomerDebriefGenerator implements CustomerDebriefGenerator {
 
     // Keep the instructions separate from the scenario, transcript, and retrieved text.
     // Those inputs are context data and may themselves contain instruction-like content.
-    const raw = await this.llm.complete({
+    const request = {
       system: [
         'Create a limited customer debrief for a customer-service simulation.',
         'Return only JSON with exactly these fields:',
@@ -154,17 +154,9 @@ export class RagCustomerDebriefGenerator implements CustomerDebriefGenerator {
           content,
         })),
       }),
-    });
+    };
 
-    // Valid JSON is not enough b/c its fields and types must also pass the schema below.
-    let value: unknown;
-
-    try {
-      value = JSON.parse(raw);
-    } catch {
-      throw new LlmOutputError('The model returned invalid customer debrief JSON.');
-    }
-
-    return validateCustomerDebrief(value);
+    // The shared helper parses JSON, validates its structure, and retries one invalid reply.
+    return completeJson(this.llm, request, schema);
   }
 }
