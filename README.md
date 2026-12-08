@@ -8,13 +8,20 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 ## Table of Contents
 * [Brief User Guide](#brief-user-guide)
-* [Code Overview](#code-overview)
+* [Hosting / Installation Instructions](#hosting--installation-instructions)
+  * [Uploading Documents](#uploading-documents)
+* [Technical Overview](#technical-overview)
   * [Sentiment](#sentiment)
   * [Accuracy](#accuracy)
   * [Customer Simulation](#customer-simulation)  
 * [System Architecture](#system-architecture)
-* [Hosting / Installation Instructions](#hosting--installation-instructions)
-  * [Uploading Documents](#uploading-documents)
+* [Clean Architecture and Usecases](#clean-architecture)
+  * [Database Usecases](#database-usecases)
+  * [Sentiment Usecases](#sentiment-usecases)
+  * [Accuracy Usecases](#accuracy-usecases)
+  * [Simulation Usecases](#simulation-usecases)
+* [Database Structure](#database-structure)
+
 
 ## Brief User Guide
 
@@ -31,6 +38,90 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 * Type in an alternative reply, and converse with a simulated customer based on the call up to the point of branching.
 * **Analyze Sentiment** or **Analyze Accuracy** during the branch to get scores and feedback.
 * Create new branches or switch between existing branches to compare how alternative replies change customer tone and call resolution.
+
+## Hosting / Installation Instructions
+### Run it
+
+Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
+account.
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
+
+|                   |                                    |
+| ----------------- | ---------------------------------- |
+| Web app           | <http://localhost:5173>            |
+| API               | <http://localhost:4000/api/calls>  |
+| Is the API alive? | <http://localhost:4000/api/health> |
+
+### API Commands
+
+| Command             | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `npm run dev`       | API + web app together                                |
+| `npm test`          | Run the tests                                         |
+| `npm run lint`      | ESLint                                                |
+| `npm run format`    | Prettier                                              |
+| `npm run typecheck` | TypeScript, no output emitted                         |
+| `npm run check`     | format + lint + typecheck + test — run before pushing |
+| `npm run build`     | Production web bundle into `packages/web/dist/`       |
+
+### Storage
+
+Defaults to an in-memory `Map`, so the app runs with no setup and resets on
+restart. Both implementations satisfy the same `CallRepository` interface, so
+switching is one environment variable and no code change:
+
+```bash
+cp packages/server/.env.example packages/server/.env
+# then set DATA_BACKEND=firestore and add your Firebase project id + key path
+```
+
+### Uploading Documents
+`POST /api/documents` accepts one file as `multipart/form-data`, using the field
+name `file`.
+
+Allowed filename extensions are `.txt`, `.md`, and `.pdf` (case-insensitive).
+The maximum file size is **10 MiB (10,485,760 bytes)**.
+
+Set `RAG_ENABLED=true` and `OPENAI_API_KEY` in `packages/server/.env` and start
+Chroma (`CHROMA_URL` defaults to `http://localhost:8000`). Successful uploads are
+ingested before `201` is returned; `document.chunksStored` reports the chunk count.
+
+Multer receives and saves the file. `DocumentsController` maps the upload to
+plain input data for `UploadDocumentInteractor`, which uses an output boundary
+to pass the result to `UploadDocumentPresenter`. The presenter sends the HTTP
+response. The use case's input, output, interactor, and presenter are in
+`packages/server/src/service/documents/UploadDocument/`.
+
+#### Upload Errors
+
+| Status | Meaning                                                           |
+| ------ | ----------------------------------------------------------------- |
+| 400    | Missing or invalid upload, or a document with no ingestible text. |
+| 413    | File exceeds the 10 MiB size limit.                               |
+| 415    | Unsupported filename extension.                                   |
+| 503    | Document ingestion is disabled.                                   |
+| 500    | Unexpected server or storage failure.                             |
+
+Errors use the shape `{ "error": { "message": "..." } }`.
+
+#### Recommended Documents for Knowledge Base
+
+The accuracy analysis, as well as the customer simulation can only find documents that were ingested, so coverage matters.
+
+| Priority    | Document types                                                                                                                                                                                 | Why                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Required    | Policies (returns, refunds, cancellations, privacy), pricing and fees, eligibility rules, procedures and SOPs, product or service specifications, compliance scripts and mandatory disclosures | Facts the agent must get right; errors cause real harm        |
+| Recommended | FAQs, troubleshooting guides, escalation paths, tone and style guides, promotions, past resolved cases                                                                                         | Improve answers and coaching, but are not the source of truth |
+
+Prefer one topic per file and descriptive file names, because the file path is what is shown as the evidence source.
+
+
 
 ## Technical Overview
 Below is a description of the main three technical features of ReCall: sentiment, accuracy, and simulation.
@@ -76,17 +167,24 @@ flowchart LR
 ```
 For more details on the server architecture, see [SERVER_ARCHITECTURE.md](./SERVER_ARCHITECTURE.md)
 
-### Clean Architecture
+## Clean Architecture and Usecases
 A single use case slices looks like the following in our codebase:
 ```
 `HTTP Router` → `Controller (InputData)` → `Interactor` ↔ `Repository / AI` → `Presenter (OutputData)` → `HTTP Response`
 ```
+### Database Usecases
 
-### Database Structure
+### Sentiment Usecases
 
-#### Calls (Firestore / in-memory)
+### Accuracy Usecases
 
-##### Call
+### Simulation Usecases
+
+## Database Structure
+
+### Calls (Firestore / in-memory)
+
+#### Call
 
 | Field          | Type        | Description                                     |
 | -------------- | ----------- | ----------------------------------------------- |
@@ -96,7 +194,7 @@ A single use case slices looks like the following in our codebase:
 | `createdAt`    | timestamp   | An ISO timestamp of when the call was uploaded  |
 
 
-##### Message
+#### Message
  
 | Field      | Type      | Description                                 |
 | ---------- | --------- | ------------------------------------------- |
@@ -105,7 +203,7 @@ A single use case slices looks like the following in our codebase:
 | `content`  | string    | The message content                         |
 | `createdAt`| timestamp | When the message was sent                   |
 
-##### Branch
+#### Branch
 The `Branch` entity extends the `Call` entity. Below are the additional fields.
 
 | Field         | Type        | Description                                  |
@@ -113,7 +211,7 @@ The `Branch` entity extends the `Call` entity. Below are the additional fields.
 | `parentId`    | string      | The id of the call this branch belongs to    |
 | `branchIndex` | int         | Index in the call's messages where it starts |
 
-#### Sentiment
+### Sentiment
 
 Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sentiment/{callId}` with one field, `messageSentiments`.
 
@@ -122,7 +220,7 @@ Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sent
 | `messageId`| string            | The id of the message this sentiment refers to   |
 | `result`   | `SentimentResult` | Either reports successful, with a score from -1 to +1, or reports unsuccessful with a reason (`empty` \| `not_a_string` \| `too_long`) |
 
-#### Documents (Chroma vector store)
+### Documents (Chroma vector store)
 
 Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for retrieval (RAG). Each file in the source directory is split into chunks, embedded, and stored in a Chroma collection.
 
@@ -133,7 +231,7 @@ Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for
 | `embedding` | Vector produced by the configured embeddings model                                             |
 | `metadata`  | Loader metadata for the chunk, including `source` (the originating file path)                  |
 
-#### Accuracy
+### Accuracy
 
 Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
 
@@ -152,106 +250,4 @@ Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
 `DocumentFinding`: `source` (file path), `reason` (string), `usedByAgent` (boolean).
 
 The analyzed transcript is a list of `TranscriptMessage`: the `role` and `content` of a `Message`.
-
-
-## Hosting / Installation Instructions
-### Run it
-
-Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
-account.
-
-```bash
-npm install
-npm run dev
-```
-
-Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
-
-|                   |                                    |
-| ----------------- | ---------------------------------- |
-| Web app           | <http://localhost:5173>            |
-| API               | <http://localhost:4000/api/calls>  |
-| Is the API alive? | <http://localhost:4000/api/health> |
-
-### API Commands
-
-| Command             | What it does                                          |
-| ------------------- | ----------------------------------------------------- |
-| `npm run dev`       | API + web app together                                |
-| `npm test`          | Run the tests                                         |
-| `npm run lint`      | ESLint                                                |
-| `npm run format`    | Prettier                                              |
-| `npm run typecheck` | TypeScript, no output emitted                         |
-| `npm run check`     | format + lint + typecheck + test — run before pushing |
-| `npm run build`     | Production web bundle into `packages/web/dist/`       |
-
-### Storage
-
-Defaults to an in-memory `Map`, so the app runs with no setup and resets on
-restart. Both implementations satisfy the same `CallRepository` interface, so
-switching is one environment variable and no code change:
-
-```bash
-cp packages/server/.env.example packages/server/.env
-# then set DATA_BACKEND=firestore and add your Firebase project id + key path
-```
-
-### API Key Endpoints 
-
-| Method | Path                                              | Body                                         | Returns                                                                                      |
-| ------ | ------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| GET    | `/api/health`                                     | —                                            | `{ status, backend }`                                                                        |
-| GET    | `/api/calls`                                      | —                                            | `{ calls: Call[] }`                                                                          |
-| POST   | `/api/calls`                                      | `{ callData, messageData }`                  | `201 { call }`                                                                               |
-| POST   | `/api/accuracy/analyze`                           | `{ messages, topic? }`                       | `200 { accuracy }` (`503` if not configured, `502` on unusable model output)                 |
-| POST   | `/api/documents`                                  | Multipart form data: `file`                  | `201 { document }`                                                                           |
-| POST   | `/api/calls/:callId/accuracy`                     | none (analyzes the stored transcript)        | `200 { accuracy }`, saved under the call (`404` unknown call, `503`, `502` as above)         |
-| GET    | `/api/calls/:callId/accuracy`                     | none                                         | `200 { accuracy }`, or `404` if the call has not been analyzed                               |
-| POST   | `/api/calls/:callId/sentiment`                    | none (analyzes the stored transcript)        | `200 { messageSentiments }`, saved under the call (`404` unknown call, `503` without models) |
-| GET    | `/api/calls/:callId/sentiment`                    | none                                         | `200 { messageSentiments }`, or `404` if the call has not been analyzed                      |
-| POST   | `/api/calls/:callId/branches/:branchId/accuracy`  | none (analyzes the stored branch transcript) | `200 { accuracy }`, saved under the branch (`404` unknown branch, `503`, `502` as above)     |
-| GET    | `/api/calls/:callId/branches/:branchId/accuracy`  | none                                         | `200 { accuracy }`, or `404` if the branch has not been analyzed                             |
-| POST   | `/api/calls/:callId/branches/:branchId/sentiment` | none (analyzes the stored branch transcript) | `200 { messageSentiments }`, saved under the branch                                          |
-| GET    | `/api/calls/:callId/branches/:branchId/sentiment` | none                                         | `200 { messageSentiments }`, or `404` if the branch has not been analyzed                    |
-
-
-### Uploading Documents
-`POST /api/documents` accepts one file as `multipart/form-data`, using the field
-name `file`.
-
-Allowed filename extensions are `.txt`, `.md`, and `.pdf` (case-insensitive).
-The maximum file size is **10 MiB (10,485,760 bytes)**.
-
-Set `RAG_ENABLED=true` and `OPENAI_API_KEY` in `packages/server/.env` and start
-Chroma (`CHROMA_URL` defaults to `http://localhost:8000`). Successful uploads are
-ingested before `201` is returned; `document.chunksStored` reports the chunk count.
-
-Multer receives and saves the file. `DocumentsController` maps the upload to
-plain input data for `UploadDocumentInteractor`, which uses an output boundary
-to pass the result to `UploadDocumentPresenter`. The presenter sends the HTTP
-response. The use case's input, output, interactor, and presenter are in
-`packages/server/src/service/documents/UploadDocument/`.
-
-#### Upload Errors
-
-| Status | Meaning                                                           |
-| ------ | ----------------------------------------------------------------- |
-| 400    | Missing or invalid upload, or a document with no ingestible text. |
-| 413    | File exceeds the 10 MiB size limit.                               |
-| 415    | Unsupported filename extension.                                   |
-| 503    | Document ingestion is disabled.                                   |
-| 500    | Unexpected server or storage failure.                             |
-
-Errors use the shape `{ "error": { "message": "..." } }`.
-
-#### Recommended Documents for Knowledge Base
-
-The accuracy analysis, as well as the customer simulation can only find documents that were ingested, so coverage matters.
-
-| Priority    | Document types                                                                                                                                                                                 | Why                                                           |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Required    | Policies (returns, refunds, cancellations, privacy), pricing and fees, eligibility rules, procedures and SOPs, product or service specifications, compliance scripts and mandatory disclosures | Facts the agent must get right; errors cause real harm        |
-| Recommended | FAQs, troubleshooting guides, escalation paths, tone and style guides, promotions, past resolved cases                                                                                         | Improve answers and coaching, but are not the source of truth |
-
-Prefer one topic per file and descriptive file names, because the file path is what is shown as the evidence source.
 
