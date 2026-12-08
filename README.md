@@ -17,6 +17,31 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
   * [Uploading Documents](#uploading-documents)
 
 ## Code Architecture
+```mermaid
+flowchart TD
+    subgraph WEB["packages/web/src"]
+        PAGES["Pages (Calls, NewCall, Documents,\nCallAnalysis, BranchSimulation, BranchAnalysis)"]
+        UI["Components (Conversation, Message,\nNavBar, Score, Practice* Panels)"]
+        CLIENT["Hooks & API Client (api.ts,\nuseMessageStream, useStoredBranchAnalysis)"]
+
+        PAGES --> UI
+        PAGES --> CLIENT
+    end
+
+    subgraph SERVER["packages/server/src"]
+        HTTP["server/ (app, routes, upload middleware, routers)"]
+        SVC["service/ (Controllers & Use Cases:\ninput, interactor, output, presenter)"]
+        ENT["entities/ & config/ (Domain models & settings)"]
+        REPO["repository/ (database, rag, llm,\nsentiment, simulation, accuracy)"]
+
+        HTTP --> SVC
+        SVC --> ENT
+        SVC --> REPO
+    end
+
+    CLIENT <-->|"HTTP / SSE"| HTTP
+```
+
 ### Sentiment
 ReCall runs GoEmotions and VAD-BERT locally on transcript text. GoEmotions
 classifies emotion cues, and VAD-BERT estimates valence and arousal. The app
