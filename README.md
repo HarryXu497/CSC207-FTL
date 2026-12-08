@@ -10,7 +10,7 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
 * [Code Architecture](##code-architecture)
   * [Sentiment](###sentiment)
   * [Accuracy](###accuracy)
-  * [Customer Simulation](###customer-simulation)
+  * [Customer Simulation](###customer-simulation)  
 * [System Architecture](##system-architecture)
 * [Brief User Guide](##brief-user-guide)
 * [Hosting/Installation Instructions](##hosting--installation-instructions)
@@ -20,13 +20,12 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
 ### Sentiment
 ReCall runs GoEmotions and VAD-BERT locally on transcript text. GoEmotions
 classifies emotion cues, and VAD-BERT estimates valence and arousal. The app
-plots the resulting sentiment score per message from −1 to +1 for each speaker.
+plots the resulting sentiment score per message from 0 to 100 for each speaker.
 
 `POST /api/calls/:callId/sentiment` analyzes a stored call and saves the result.
 `GET` on the same path reads it back. The branch routes use the branch transcript
 and save the result under its branch ID. Deleting the call or branch deletes its
-saved result. If the models are missing, analysis returns `503`. Install them
-with `npm run models:download`, or set `MODEL_DIR` to an existing installation.
+saved result. If the models are missing, analysis returns `503`.
 
 ### Accuracy
 The accuracy metric answers: **did the agent say things that agree with our knowledge base?** It checks what the agent said against the RAG documents. It does not check whether those documents are true in the real world, so it is only as good as the knowledge base behind it.
@@ -353,72 +352,58 @@ The accuracy analysis, as well as the customer simulation can only find document
 
 Prefer one topic per file and descriptive file names, because the file path is what is shown as the evidence source.
 
-## Layout
-
-```
-packages/
-  shared/   the TypeScript types both sides import — the API contract
-  server/   Express API + the two storage implementations
-  web/      React UI (one component)
-```
-
-
-## Document uploads
-
-
-## Customer simulation
-
-
-## Sentiment Analysis
-
-
-
-## Server Architecture
-
-
-## Accuracy
-
-
-
-
 ## Database Structure
 
 ### Calls (Firestore / in-memory)
 
 #### Call
 
-| Field          | Type        | Description                            |
-| -------------- | ----------- | -------------------------------------- |
-| `title`        | string      | Short title of the call                |
-| `desc`         | string      | Description of the call                |
-| `messages`     | `Message[]` | The conversation in order              |
-| `agent`        | `Agent`     | The agent who handled the call         |
-| `sentiment`    | `Sentiment` | Sentiment analysis result for the call |
-| `customerName` | string      | Name of the customer on the call       |
-| `customerDesc` | string      | Description of the customer            |
-| `accuracy`     | `Accuracy`  | Accuracy result for the call           |
+| Field          | Type        | Description                                     |
+| -------------- | ----------- | ----------------------------------------------- |
+| `topic`        | string      | Short title of the call                         |
+| `id`           | string      | A unique identifier for the call                |
+| `customerName` | string      | Name of the customer on the call                |
+| `createdAt`    | timestamp   | An ISO timestamp of when the call was uploaded  |
 
-#### Agent
-
-| Field   | Type     | Description                  |
-| ------- | -------- | ---------------------------- |
-| `name`  | string   | Agent's name                 |
-| `role`  | string   | Agent's role                 |
-| `calls` | `Call[]` | Calls this agent has handled |
 
 #### Message
+ 
+| Field      | Type      | Description                                 |
+| ---------- | --------- | ------------------------------------------- |
+| `id`       | string    | A unique identifier for the message         |
+| `role`     | string    | Who sent the message: 'agent' or 'customer' |
+| `content`  | string    | The message content                         |
+| `createdAt`| timestamp | When the message was sent                   |
 
-| Field     | Type      | Description               |
-| --------- | --------- | ------------------------- |
-| `speaker` | string    | Who sent the message      |
-| `text`    | string    | The message content       |
-| `time`    | timestamp | When the message was sent |
+#### Branch
+The `Branch` entity extends the `Call` entity. Below are the additional fields.
+
+| Field      | Type        | Description                                  |
+| ---------- | ----------- | -------------------------------------------- |
+| `parentId` | string      | The id of the call this branch belongs to    |
+| `start`    | int         | Index in the call's messages where it starts |
 
 #### Sentiment
 
 Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sentiment/{callId}` with one field, `messageSentiments`.
 
-`MessageSentiment`: `messageId` (string) and `result`, which is either `{ ok: true, sentiment: SentimentScore }` or `{ ok: false, reason }` (`empty` \| `not_a_string` \| `too_long`).
+| Field      | Type              | Description                                      |
+| ---------- | ----------------- | ------------------------------------------------ |
+| `messageId`| string            | The id of the message this sentiment refers to   |
+| `result`   | `SentimentResult` |  `{ ok: true, sentiment: SentimentScore }` or `{ ok: false, reason }` (`empty` \| `not_a_string` \| `too_long`).     |
+
+`MessageSentiment`: `messageId` (string) and `result`, which is either
+
+### Documents (Chroma vector store)
+
+Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for retrieval (RAG). Each file in the source directory is split into chunks, embedded, and stored in a Chroma collection.
+
+| Field       | Description                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `id`        | `{source}::{n}`, where `source` is the file path and `n` is the chunk's index within that file |
+| `document`  | The chunk's text                                                                               |
+| `embedding` | Vector produced by the configured embeddings model                                             |
+| `metadata`  | Loader metadata for the chunk, including `source` (the originating file path)                  |
 
 #### Accuracy
 
@@ -440,23 +425,4 @@ Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
 
 The analysed transcript is a list of `TranscriptMessage`: the `role` and `content` of a `Message`.
 
-#### Branch
 
-| Field      | Type        | Description                                  |
-| ---------- | ----------- | -------------------------------------------- |
-| `call`     | `Call`      | The call this branch belongs to              |
-| `title`    | string      | Short title of the branch                    |
-| `desc`     | string      | Description of the branch                    |
-| `start`    | int         | Index in the call's messages where it starts |
-| `messages` | `Message[]` | The branch's messages                        |
-
-### Documents (Chroma vector store)
-
-Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for retrieval (RAG). Each file in the source directory is split into chunks, embedded, and stored in a Chroma collection.
-
-| Field       | Description                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `id`        | `{source}::{n}`, where `source` is the file path and `n` is the chunk's index within that file |
-| `document`  | The chunk's text                                                                               |
-| `embedding` | Vector produced by the configured embeddings model                                             |
-| `metadata`  | Loader metadata for the chunk, including `source` (the originating file path)                  |
