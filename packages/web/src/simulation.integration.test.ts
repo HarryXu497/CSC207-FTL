@@ -189,6 +189,7 @@ describe('simulation through the web API client', () => {
 
       const replyRequest = JSON.parse(complete.mock.calls[2]![0].user);
       expect(replyRequest).toEqual({
+        scenario: { customerName: call.customerName, topic: call.topic },
         debrief,
         history: [
           { role: 'customer', content: 'My lamp arrived damaged.' },

@@ -118,6 +118,10 @@ export class StoredSimulationRepository implements SimulationRepository {
     }
 
     const content = await this.generator.generate({
+      scenario: {
+        customerName: branch.customerName,
+        topic: branch.topic,
+      },
       // Saved data is also validated before being passed to the reply model.
       debrief: validateCustomerDebrief(debrief),
       // The current history lets the customer respond to information introduced after branching.

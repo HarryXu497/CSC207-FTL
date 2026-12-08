@@ -103,7 +103,11 @@ describe('StoredSimulationRepository', () => {
     finish(replyText);
     const [reply, duplicate] = await Promise.all([first, second]);
 
-    expect(generate).toHaveBeenCalledExactlyOnceWith({ debrief, history });
+    expect(generate).toHaveBeenCalledExactlyOnceWith({
+      scenario: { customerName: call.customerName, topic: call.topic },
+      debrief,
+      history,
+    });
     expect(duplicate).toEqual(reply);
     expect(reply).toEqual({
       id: expect.any(String),

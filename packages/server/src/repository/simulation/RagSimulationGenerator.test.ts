@@ -13,6 +13,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LlmClient } from '../llm';
 import { RagSimulationGenerator } from './RagSimulationGenerator';
 
+const scenario = { customerName: 'Priya', topic: 'Damaged delivery' };
+
 const debrief: CustomerDebrief = {
   version: 1,
   problem: 'The delivery arrived damaged.',
@@ -26,16 +28,19 @@ const history = [{ role: 'agent', content: 'What is your order number?' }] as co
 
 //FOR THE BELOW: refer to the test titles for documentation for each test
 describe('RagSimulationGenerator', () => {
-  it('passes only the saved debrief and history to the reply model', async () => {
+  it('passes the scenario, saved debrief, and history to the reply model', async () => {
     const complete = vi.fn<LlmClient['complete']>().mockResolvedValue('  I do not have it here. ');
 
     const generator = new RagSimulationGenerator({ complete });
 
-    await expect(generator.generate({ debrief, history })).resolves.toBe('I do not have it here.');
+    await expect(generator.generate({ scenario, debrief, history })).resolves.toBe(
+      'I do not have it here.',
+    );
 
     expect(complete).toHaveBeenCalledTimes(1);
 
     expect(JSON.parse(complete.mock.calls[0]![0].user)).toEqual({
+      scenario,
       debrief,
       history,
     });
@@ -46,6 +51,8 @@ describe('RagSimulationGenerator', () => {
       complete: async () => ' \n\t',
     });
 
-    await expect(generator.generate({ debrief, history })).rejects.toBeInstanceOf(LlmOutputError);
+    await expect(generator.generate({ scenario, debrief, history })).rejects.toBeInstanceOf(
+      LlmOutputError,
+    );
   });
 });
