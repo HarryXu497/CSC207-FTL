@@ -3,8 +3,11 @@ import type { Message } from '@recall/server/entities';
 import { api, ApiError } from '../api';
 
 interface PracticeReplyFormProps {
+  /** The original call the branch belongs to. */
   callId: string;
+  /** The practice branch being continued. */
   branchId: string;
+  /** The newest saved message; if it is from the agent, a customer reply is still owed. */
   lastMessage?: Message;
   /** Add a message only once the server confirms it was saved. */
   onSaved: (message: Message) => void;
@@ -12,6 +15,17 @@ interface PracticeReplyFormProps {
   onRefreshed: (messages: Message[]) => void;
 }
 
+/**
+ * The form where the user, playing the agent, replies in a practice branch.
+ *
+ * Each turn is two server requests: save the agent's reply, then ask for the
+ * simulated customer's response. They are kept separate so that if the second
+ * request fails, the user can retry it without sending their reply twice.
+ *
+ * After any failure where the outcome is unclear (such as a lost connection),
+ * the form reloads the saved conversation and checks it before doing anything
+ * else, so the branch never ends up with duplicate or out-of-order messages.
+ */
 export default function PracticeReplyForm({
   callId,
   branchId,
