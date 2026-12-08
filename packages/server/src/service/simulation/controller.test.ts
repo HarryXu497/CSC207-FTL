@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import type { Branch, Call, Message } from 'src/entities';
+import { SimulationConflictError } from 'src/errors';
 import {
   createMessageRepositoryBuilder,
   InMemoryBranchRepository,
@@ -32,7 +33,11 @@ function createSimulationRepository() {
   };
 }
 
-async function postSimulation(simulationRepo: SimulationRepository | null, body: unknown) {
+async function postSimulation(
+  simulationRepo: SimulationRepository | null,
+  body: unknown,
+  path = 'calls/call-1/branches/branch-1',
+) {
   const calls = new InMemoryCallRepository([call]);
   const messageRepoFactory = createMessageRepositoryBuilder('memory');
   const branches = new InMemoryBranchRepository(calls, messageRepoFactory, [branch]);
@@ -50,14 +55,11 @@ async function postSimulation(simulationRepo: SimulationRepository | null, body:
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Test server has no TCP address.');
 
-    const response = await fetch(
-      `http://127.0.0.1:${address.port}/api/calls/call-1/branches/branch-1/simulate`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
-    );
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/${path}/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
     const responseBody: unknown = await response.json();
     return { status: response.status, body: responseBody };
   } finally {
@@ -91,6 +93,48 @@ describe('SimulationController', () => {
       body: { error: { message: expect.any(String) } },
     });
     expect(simulation.simulateCustomerReply).not.toHaveBeenCalled();
+  });
+
+  it('rejects a request with no expected message ID', async () => {
+    const simulation = createSimulationRepository();
+
+    const response = await postSimulation(simulation, {});
+
+    expect(response).toEqual({
+      status: 400,
+      body: { error: { message: 'expectedLastMessageId must be a non-empty string.' } },
+    });
+    expect(simulation.simulateCustomerReply).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['call', 'calls/missing-call/branches/branch-1'],
+    ['branch', 'calls/call-1/branches/missing-branch'],
+  ])('returns 404 for a missing %s without invoking simulation', async (_name, path) => {
+    const simulation = createSimulationRepository();
+
+    const response = await postSimulation(
+      simulation,
+      { expectedLastMessageId: 'agent-message' },
+      path,
+    );
+
+    expect(response).toEqual({ status: 404, body: { error: { message: expect.any(String) } } });
+    expect(simulation.simulateCustomerReply).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 when the conversation changed during generation', async () => {
+    const simulation = createSimulationRepository();
+    simulation.simulateCustomerReply.mockRejectedValueOnce(
+      new SimulationConflictError('The conversation changed while generating the reply.'),
+    );
+
+    const response = await postSimulation(simulation, { expectedLastMessageId: 'agent-message' });
+
+    expect(response).toEqual({
+      status: 409,
+      body: { error: { message: 'The conversation changed while generating the reply.' } },
+    });
   });
 
   it('returns 503 when no simulation repository is configured', async () => {
