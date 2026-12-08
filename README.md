@@ -37,6 +37,30 @@ Customer simulation generates the next customer message in a saved practice bran
 
 ## System Architecture
 
+```mermaid
+flowchart LR
+    WEB["Web Client\n(packages/web)"]
+
+    subgraph SERVER["Backend Server (packages/server)"]
+        HTTP["HTTP Layer\n(Middleware & Routers)"]
+        SVC["Service Layer\n(Controllers & Interactors)"]
+        ENT["Domain Entities"]
+        REPO["Repositories & Integrations\n(DB, RAG, Simulation, Accuracy, Sentiment)"]
+
+        HTTP --> SVC
+        SVC --> ENT
+        SVC --> REPO
+    end
+
+    DB[("Firestore / In-Memory")]
+    VEC[("Chroma Vector Store")]
+    AI["LLMs & Transformers"]
+
+    WEB <-->|"REST & Streaming"| HTTP
+    REPO <--> DB
+    REPO <--> VEC
+    REPO <--> AI
+```
 The server is split into three layers:
 
 1. `repository`
