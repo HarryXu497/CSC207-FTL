@@ -163,6 +163,22 @@ The analysed transcript is a list of `TranscriptMessage`: the `role` and `conten
 
 
 ## Brief User Guide
+
+### 1. Manage Reference Documents
+* Open **Documents** to upload and manage reference files used for retrieval-augmented responses and accuracy checks.
+* Keep policy, product, and troubleshooting documents up to date before running practice calls or evaluations.
+
+### 2. Start or Resume a Call Analysis / Practice
+* Go to **Calls** to view existing calls or select **Import Call** to upload a call transcript.
+* Check **Sentiment** scores and the **Accuracy** panel to assess the call and identify mistakes or shortcomings.
+* Send replies during a live session; the simulated customer responds over streaming messages (`useMessageStream`) while sentiment and accuracy panels update alongside the thread.
+
+### 3. Branch and Practice Replies
+* Click **Practice from Here** to test a different response from that point in the call
+* Type in an alternative reply, and converse with a simulated agent based on the call up to the point of branching.
+* **Analyze Sentiment** or **Analyze Accuracy** during the branch to get scores and feedback.
+* Create new branches or switch between existing branches to compare how alternative replies change customer tone and call resolution.
+
 ## Hosting / Installation Instructions
 ### Run it
 
