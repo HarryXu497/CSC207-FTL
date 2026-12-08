@@ -112,6 +112,73 @@ The server prints which features are on when it starts. With no extra setup, you
 
 Restart `npm run dev` after changing `.env` or downloading models.
 
+### 4. Turn on the AI features
+
+#### Sentiment analysis setup
+
+Sentiment runs two models locally (GoEmotions and VAD-BERT), so it needs no API key. Install the Hugging Face CLI, then download the models once:
+
+```bash
+pip install -U huggingface_hub
+npm run models:download
+```
+
+The models are saved to `packages/server/models`. Set `MODEL_DIR` only if you keep them somewhere else.
+
+#### Customer simulation setup
+
+Add your OpenAI key to `packages/server/.env`:
+
+```bash
+OPENAI_API_KEY=sk-...
+```
+
+Simulation uses `gpt-4o-mini` by default; set `SIMULATION_MODEL` to use another model, or `SIMULATION_ENABLED=false` to turn it off. Simulation works without Chroma, but the simulated customer is more realistic when company documents are indexed (see the next step).
+
+#### Accuracy and document upload setup
+
+Accuracy checks the agent's statements against your company documents, which are stored in a Chroma vector database. Install and start Chroma in a separate terminal from the repository root:
+
+```bash
+pip install chromadb
+chroma run --path ./chroma-data --host 127.0.0.1 --port 8000
+```
+
+Then add these lines to `packages/server/.env`:
+
+```bash
+OPENAI_API_KEY=sk-...
+CHROMA_URL=http://127.0.0.1:8000
+RAG_ENABLED=true
+```
+
+Add documents in either of two ways:
+
+- Upload them one at a time from the **Documents** page in the web app (see [Uploading Documents](#uploading-documents)).
+- Index a whole folder of `.txt`, `.md` or `.pdf` files from the command line:
+
+  ```bash
+  npm run rag:ingest -- /path/to/policies
+  ```
+
+See [Recommended Documents for Knowledge Base](#recommended-documents-for-knowledge-base) for what to include.
+
+#### Firestore setup
+
+By default, data is kept in memory and lost on restart. To keep it, store it in Firebase Firestore:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com/) and add a Firestore database.
+2. Go to **Project settings → Service accounts → Generate new private key**, and save the file as `packages/server/serviceAccount.json`. This file is gitignored; never commit it.
+3. Add these lines to `packages/server/.env`:
+
+   ```bash
+   DATA_BACKEND=firestore
+   FIREBASE_PROJECT_ID=your-project-id
+   GOOGLE_APPLICATION_CREDENTIALS=./serviceAccount.json
+   ```
+
+Firestore starts empty; import a call from the **Calls** page to begin. All storage implementations satisfy the same repository interfaces, so switching backends needs no code change.
+
 ### API Commands
 
 | Command             | What it does                                          |
@@ -123,17 +190,6 @@ Restart `npm run dev` after changing `.env` or downloading models.
 | `npm run typecheck` | TypeScript, no output emitted                         |
 | `npm run check`     | format + lint + typecheck + test — run before pushing |
 | `npm run build`     | Production web bundle into `packages/web/dist/`       |
-
-### Storage
-
-Defaults to an in-memory `Map`, so the app runs with no setup and resets on
-restart. Both implementations satisfy the same `CallRepository` interface, so
-switching is one environment variable and no code change:
-
-```bash
-cp packages/server/.env.example packages/server/.env
-# then set DATA_BACKEND=firestore and add your Firebase project id + key path
-```
 
 ### Uploading Documents
 
