@@ -7,14 +7,14 @@ Genesys produces customer experience software that helps contact centers manage 
 Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
 
 ## Table of Contents
-* [Code Architecture](##code-architecture)
-  * [Sentiment](###sentiment)
-  * [Accuracy](###accuracy)
-  * [Customer Simulation](###customer-simulation)  
-* [System Architecture](##system-architecture)
-* [Brief User Guide](##brief-user-guide)
-* [Hosting/Installation Instructions](##hosting--installation-instructions)
-  * [Uploading Documents](###uploading-documents)
+* [Code Architecture](#code-architecture)
+  * [Sentiment](#sentiment)
+  * [Accuracy](#accuracy)
+  * [Customer Simulation](#customer-simulation)  
+* [System Architecture](#system-architecture)
+* [Brief User Guide](#brief-user-guide)
+* [Hosting/Installation Instructions](#hosting--installation-instructions)
+  * [Uploading Documents](#uploading-documents)
 
 ## Code Architecture
 ### Sentiment
@@ -110,7 +110,7 @@ practice transcript. Accuracy requires indexed policy evidence.
 
 #### Run practice with both analyses
 
-Use Node 24. From the repo root, run `npm ci`. Copy
+Recommended to use Node 24. From the repo root, run `npm ci`. Copy
 `packages/server/.env.example` to `packages/server/.env` if needed, then set your
 server's `OPENAI_API_KEY`. Customer simulation uses `gpt-4o-mini` by default.
 `SIMULATION_MODEL` can override the chat model, and `SIMULATION_ENABLED=false`
@@ -174,6 +174,7 @@ a failed generation can be retried. This does not coordinate model calls across
 multiple server instances; the database guard still prevents duplicate customer saves.
 
 ## System Architecture
+
 The server is split into three layers:
 
 1. `repository`
@@ -191,31 +192,6 @@ Express req ─► controller parses ─► input model (plain object)
                                                        ▼
 res.json(...) ◄─ controller serializes ◄─ output model (plain data)
 ```
-
-A note about `index.ts`. There are many `index.ts` files that reexport things from other files. This is for convenience.
-
-Usually, you import from files like
-
-```ts
-// imports from 'src/repository/database/calls/CallRepository.ts'
-import { CallRepository } from 'src/repository/database/calls/CallRepository';
-```
-
-`index.ts` is a special file; it is what is imported when you write
-
-```ts
-// imports from 'src/repository/database/calls/index.ts', if it exists
-import { CallRepository } from 'src/repository/database/calls';
-```
-
-Therefore, it should exports or reexport all classes, types, objects, that should be available to the rest of the app.
-By having many `index.ts` that reexport things, it basically "flattens/combines" the import tree so you can do
-
-```ts
-import { CallRepository } from 'src/repository';
-```
-
-instead. It is important that when you add new files, to update these `index.ts` files accordingly.
 
 ### `repository`
 
@@ -236,8 +212,8 @@ The `service` subfolder contains classes, called **services** or **interactors**
 
 They should be grouped by "related routes" (e.g. the service classes for `GET /call`, `POST /call`, and `GET /call/:id` would be grouped together). **Each such group has its own folder**, which should contain
 
-1. All related service classes
-2. An index.ts file that combines all the service classes into one singleton object
+1. Controllers define feature routes
+2. An index.ts re-exports modules
 
 Each service can declare any dependencies (i.e. repositories) that it needs in the constructor; these should be passed in when the service is created as a form of manual **dependency injection**.
 
@@ -293,7 +269,7 @@ cp packages/server/.env.example packages/server/.env
 # then set DATA_BACKEND=firestore and add your Firebase project id + key path
 ```
 
-### API
+### API Key Endpoints 
 
 | Method | Path                                              | Body                                         | Returns                                                                                      |
 | ------ | ------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -378,10 +354,10 @@ Prefer one topic per file and descriptive file names, because the file path is w
 #### Branch
 The `Branch` entity extends the `Call` entity. Below are the additional fields.
 
-| Field      | Type        | Description                                  |
-| ---------- | ----------- | -------------------------------------------- |
-| `parentId` | string      | The id of the call this branch belongs to    |
-| `start`    | int         | Index in the call's messages where it starts |
+| Field         | Type        | Description                                  |
+| ------------- | ----------- | -------------------------------------------- |
+| `parentId`    | string      | The id of the call this branch belongs to    |
+| `branchIndex` | int         | Index in the call's messages where it starts |
 
 #### Sentiment
 
@@ -390,11 +366,9 @@ Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sent
 | Field      | Type              | Description                                      |
 | ---------- | ----------------- | ------------------------------------------------ |
 | `messageId`| string            | The id of the message this sentiment refers to   |
-| `result`   | `SentimentResult` |  `{ ok: true, sentiment: SentimentScore }` or `{ ok: false, reason }` (`empty` \| `not_a_string` \| `too_long`).     |
+| `result`   | `SentimentResult` |  Either reports successful, with a score from -1 to +1, or reports unsuccessful with a reason (`empty` \| `not_a_string` \| `too_long`) |
 
-`MessageSentiment`: `messageId` (string) and `result`, which is either
-
-### Documents (Chroma vector store)
+#### Documents (Chroma vector store)
 
 Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for retrieval (RAG). Each file in the source directory is split into chunks, embedded, and stored in a Chroma collection.
 
@@ -425,4 +399,6 @@ Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
 
 The analysed transcript is a list of `TranscriptMessage`: the `role` and `content` of a `Message`.
 
+## Brief User Guide
 
+## Hosting / Installation Instructions
