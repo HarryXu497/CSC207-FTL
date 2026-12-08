@@ -17,7 +17,7 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee
   * [Uploading Documents](#uploading-documents)
 
 ## Code Architecture
-The diagram below illustrates the high-level module structure and dependency flow of the CSC207-FTL monorepo, splitting the application into a React/TypeScript frontend (packages/web) and a layered Node.js/TypeScript backend (packages/server).
+The diagram below illustrates the high-level module structure and dependency flow of the CSC207-FTL monorepo, splitting the application into a React/TypeScript frontend (packages/web) and a layered Node.js/TypeScript backend (packages/server). Below that is further descriptions of the main technical features of ReCall - Sentiment, Accuracy, and Simulation
 
 ```mermaid
 flowchart TD
@@ -89,6 +89,78 @@ flowchart LR
     REPO <--> AI
 ```
 For more details on the server architecture, see [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md)
+
+### Database Structure
+
+#### Calls (Firestore / in-memory)
+
+##### Call
+
+| Field          | Type        | Description                                     |
+| -------------- | ----------- | ----------------------------------------------- |
+| `topic`        | string      | Short title of the call                         |
+| `id`           | string      | A unique identifier for the call                |
+| `customerName` | string      | Name of the customer on the call                |
+| `createdAt`    | timestamp   | An ISO timestamp of when the call was uploaded  |
+
+
+##### Message
+ 
+| Field      | Type      | Description                                 |
+| ---------- | --------- | ------------------------------------------- |
+| `id`       | string    | A unique identifier for the message         |
+| `role`     | string    | Who sent the message: 'agent' or 'customer' |
+| `content`  | string    | The message content                         |
+| `createdAt`| timestamp | When the message was sent                   |
+
+##### Branch
+The `Branch` entity extends the `Call` entity. Below are the additional fields.
+
+| Field         | Type        | Description                                  |
+| ------------- | ----------- | -------------------------------------------- |
+| `parentId`    | string      | The id of the call this branch belongs to    |
+| `branchIndex` | int         | Index in the call's messages where it starts |
+
+#### Sentiment
+
+Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sentiment/{callId}` with one field, `messageSentiments`.
+
+| Field      | Type              | Description                                      |
+| ---------- | ----------------- | ------------------------------------------------ |
+| `messageId`| string            | The id of the message this sentiment refers to   |
+| `result`   | `SentimentResult` |  Either reports successful, with a score from -1 to +1, or reports unsuccessful with a reason (`empty` \| `not_a_string` \| `too_long`) |
+
+#### Documents (Chroma vector store)
+
+Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for retrieval (RAG). Each file in the source directory is split into chunks, embedded, and stored in a Chroma collection.
+
+| Field       | Description                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `id`        | `{source}::{n}`, where `source` is the file path and `n` is the chunk's index within that file |
+| `document`  | The chunk's text                                                                               |
+| `embedding` | Vector produced by the configured embeddings model                                             |
+| `metadata`  | Loader metadata for the chunk, including `source` (the originating file path)                  |
+
+#### Accuracy
+
+Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
+
+| Field             | Type                 | Description                                                                  |
+| ----------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `score`           | number \| null       | 0-100, or `null` when the agent made no checkable claims                     |
+| `counts`          | `Record<Verdict, n>` | How many claims got each verdict                                             |
+| `claims`          | `ClaimResult[]`      | One entry per checked agent claim                                            |
+| `documents`       | `AccuracyDocuments`  | `{ required: DocumentFinding[], recommended: DocumentFinding[] }`            |
+| `claimsTruncated` | boolean              | `true` if the call had more claims than the limit (20), so some were skipped |
+| `promptVersion`   | string               | Version of the prompts that produced this result                             |
+| `analyzedAt`      | string               | ISO 8601 timestamp                                                           |
+
+`ClaimResult`: `messageIndex` (number), `text` (string), `verdict` (`supported` \| `contradicted` \| `unsupported` \| `not_verifiable`), `confidence` (0-1), `explanation` (string), `evidence` (`{ source, quote }` or `null`; present only when the quote was verified in the retrieved document).
+
+`DocumentFinding`: `source` (file path), `reason` (string), `usedByAgent` (boolean).
+
+The analysed transcript is a list of `TranscriptMessage`: the `role` and `content` of a `Message`.
+
 
 ## Brief User Guide
 ## Hosting / Installation Instructions
@@ -192,77 +264,3 @@ The accuracy analysis, as well as the customer simulation can only find document
 
 Prefer one topic per file and descriptive file names, because the file path is what is shown as the evidence source.
 
-## Database Structure
-
-### Calls (Firestore / in-memory)
-
-#### Call
-
-| Field          | Type        | Description                                     |
-| -------------- | ----------- | ----------------------------------------------- |
-| `topic`        | string      | Short title of the call                         |
-| `id`           | string      | A unique identifier for the call                |
-| `customerName` | string      | Name of the customer on the call                |
-| `createdAt`    | timestamp   | An ISO timestamp of when the call was uploaded  |
-
-
-#### Message
- 
-| Field      | Type      | Description                                 |
-| ---------- | --------- | ------------------------------------------- |
-| `id`       | string    | A unique identifier for the message         |
-| `role`     | string    | Who sent the message: 'agent' or 'customer' |
-| `content`  | string    | The message content                         |
-| `createdAt`| timestamp | When the message was sent                   |
-
-#### Branch
-The `Branch` entity extends the `Call` entity. Below are the additional fields.
-
-| Field         | Type        | Description                                  |
-| ------------- | ----------- | -------------------------------------------- |
-| `parentId`    | string      | The id of the call this branch belongs to    |
-| `branchIndex` | int         | Index in the call's messages where it starts |
-
-#### Sentiment
-
-Defined in `packages/server/src/entities/sentiment`. Saved in Firestore as `sentiment/{callId}` with one field, `messageSentiments`.
-
-| Field      | Type              | Description                                      |
-| ---------- | ----------------- | ------------------------------------------------ |
-| `messageId`| string            | The id of the message this sentiment refers to   |
-| `result`   | `SentimentResult` |  Either reports successful, with a score from -1 to +1, or reports unsuccessful with a reason (`empty` \| `not_a_string` \| `too_long`) |
-
-#### Documents (Chroma vector store)
-
-Reference documents (`.txt`, `.md`, `.pdf`) are ingested by `ChromaIngestor` for retrieval (RAG). Each file in the source directory is split into chunks, embedded, and stored in a Chroma collection.
-
-| Field       | Description                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `id`        | `{source}::{n}`, where `source` is the file path and `n` is the chunk's index within that file |
-| `document`  | The chunk's text                                                                               |
-| `embedding` | Vector produced by the configured embeddings model                                             |
-| `metadata`  | Loader metadata for the chunk, including `source` (the originating file path)                  |
-
-#### Accuracy
-
-Defined in `packages/server/src/entities/accuracy`. `score` can be `null`.
-
-| Field             | Type                 | Description                                                                  |
-| ----------------- | -------------------- | ---------------------------------------------------------------------------- |
-| `score`           | number \| null       | 0-100, or `null` when the agent made no checkable claims                     |
-| `counts`          | `Record<Verdict, n>` | How many claims got each verdict                                             |
-| `claims`          | `ClaimResult[]`      | One entry per checked agent claim                                            |
-| `documents`       | `AccuracyDocuments`  | `{ required: DocumentFinding[], recommended: DocumentFinding[] }`            |
-| `claimsTruncated` | boolean              | `true` if the call had more claims than the limit (20), so some were skipped |
-| `promptVersion`   | string               | Version of the prompts that produced this result                             |
-| `analyzedAt`      | string               | ISO 8601 timestamp                                                           |
-
-`ClaimResult`: `messageIndex` (number), `text` (string), `verdict` (`supported` \| `contradicted` \| `unsupported` \| `not_verifiable`), `confidence` (0-1), `explanation` (string), `evidence` (`{ source, quote }` or `null`; present only when the quote was verified in the retrieved document).
-
-`DocumentFinding`: `source` (file path), `reason` (string), `usedByAgent` (boolean).
-
-The analysed transcript is a list of `TranscriptMessage`: the `role` and `content` of a `Message`.
-
-## Brief User Guide
-
-## Hosting / Installation Instructions
