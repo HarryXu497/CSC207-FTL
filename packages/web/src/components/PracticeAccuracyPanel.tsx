@@ -4,6 +4,7 @@ import type { AccuracyResponse } from '../api';
 import type { StoredBranchAnalysis } from '../useStoredBranchAnalysis';
 import { messageAnchorHref } from '../messageLinks';
 
+/** The label shown for each claim verdict. */
 const verdictLabels: Record<AccuracyVerdict, string> = {
   supported: 'Supported',
   contradicted: 'Contradicted',
@@ -12,11 +13,25 @@ const verdictLabels: Record<AccuracyVerdict, string> = {
 };
 
 interface PracticeAccuracyPanelProps {
+  /** The practice branch's messages, oldest first. */
   messages: Message[];
+  /**
+   * Identifies the current list of messages. If it differs from the list that
+   * was analyzed, the panel warns that the result is out of date.
+   */
   revision: string;
+  /** The saved accuracy result for the branch, with its loading state and analyze action. */
   analysis: StoredBranchAnalysis<AccuracyResponse>;
 }
 
+/**
+ * Shows how accurate the agent's replies in a practice branch were, compared
+ * with the company documents, and lets the user run the check.
+ *
+ * It shows the score and, in an expandable sidebar, each checked claim with its
+ * verdict, explanation and supporting evidence. Each claim links to the message
+ * it came from.
+ */
 export default function PracticeAccuracyPanel({
   messages,
   revision,
@@ -24,6 +39,7 @@ export default function PracticeAccuracyPanel({
 }: PracticeAccuracyPanelProps) {
   const accuracy = analysis.data?.accuracy;
   const messageCount = messages.length;
+  // Map message IDs to their position, so each claim can link to its message number.
   const messagesById = new Map(
     messages.map((message, index) => [message.id, { message, number: index + 1 }]),
   );

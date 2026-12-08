@@ -5,11 +5,20 @@ import { api } from '../api';
 import ReloadIcon from '../assets/arrows-counter-clockwise.svg?react';
 
 interface PracticeBranchesProps {
+  /** The call whose practice branches are listed. */
   callId: string;
+  /** The branch being viewed, if any; it is highlighted and marked as the current page. */
   currentBranchId?: string;
+  /** Use the compact, scrollable layout for a sidebar instead of the full-width grid. */
   sidebar?: boolean;
 }
 
+/**
+ * Lists a call's saved practice branches, newest first, as links to each branch.
+ *
+ * Shown on the Call Analysis page and beside an open branch. The refresh button
+ * reloads the list, for example after a teammate creates a branch.
+ */
 export default function PracticeBranches({
   callId,
   currentBranchId,
@@ -18,6 +27,7 @@ export default function PracticeBranches({
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by the refresh button; changing it re-runs the loading effect.
   const [attempt, setAttempt] = useState(0);
   // Reload this call's saved branches on entry or refresh, showing the newest first.
   useEffect(() => {
@@ -43,6 +53,7 @@ export default function PracticeBranches({
     return () => controller.abort();
   }, [callId, attempt]);
 
+  /** Clears any error and loads the branch list again. */
   function refresh() {
     setError(null);
     setLoading(true);
