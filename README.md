@@ -10,6 +10,10 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 - [Brief User Guide](#brief-user-guide)
 - [Hosting / Installation Instructions](#hosting--installation-instructions)
+  - [Prerequisites](#prerequisites)
+  - [Turn on the AI features](#4-turn-on-the-ai-features)
+  - [Environment Variables](#environment-variables)
+  - [Troubleshooting](#troubleshooting)
   - [Uploading Documents](#uploading-documents)
 - [Technical Overview](#technical-overview)
   - [Sentiment](#sentiment)
@@ -179,17 +183,52 @@ By default, data is kept in memory and lost on restart. To keep it, store it in 
 
 Firestore starts empty; import a call from the **Calls** page to begin. All storage implementations satisfy the same repository interfaces, so switching backends needs no code change.
 
-### API Commands
+### Environment Variables
 
-| Command             | What it does                                          |
-| ------------------- | ----------------------------------------------------- |
-| `npm run dev`       | API + web app together                                |
-| `npm test`          | Run the tests                                         |
-| `npm run lint`      | ESLint                                                |
-| `npm run format`    | Prettier                                              |
-| `npm run typecheck` | TypeScript, no output emitted                         |
-| `npm run check`     | format + lint + typecheck + test — run before pushing |
-| `npm run build`     | Production web bundle into `packages/web/dist/`       |
+All variables go in `packages/server/.env`. Every one is optional.
+
+| Variable                         | Default                  | What it does                                                               |
+| -------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `PORT`                           | `4000`                   | API port. The web app expects `4000`, so change it only for the API alone. |
+| `DATA_BACKEND`                   | `memory`                 | `memory` (resets on restart) or `firestore`                                |
+| `FIREBASE_PROJECT_ID`            |                          | Firebase project ID, when `DATA_BACKEND=firestore`                         |
+| `GOOGLE_APPLICATION_CREDENTIALS` |                          | Path to the Firebase service account key                                   |
+| `OPENAI_API_KEY`                 |                          | Turns on simulation and accuracy; required for document uploads            |
+| `SIMULATION_ENABLED`             | on when a key is set     | Set to `false` to turn customer simulation off                             |
+| `SIMULATION_MODEL`               | `gpt-4o-mini`            | Chat model for the simulated customer                                      |
+| `ACCURACY_MODEL`                 | `gpt-4o-mini`            | Chat model for accuracy checks                                             |
+| `RAG_ENABLED`                    | `false`                  | Set to `true` to turn on document uploads                                  |
+| `CHROMA_URL`                     | `http://localhost:8000`  | Chroma server address (no path)                                            |
+| `CHROMA_COLLECTION`              | `documents`              | Chroma collection that holds the documents                                 |
+| `RAG_EMBEDDING_MODEL`            | `text-embedding-3-small` | OpenAI embedding model for documents                                       |
+| `MODEL_DIR`                      | `models`                 | Folder holding the sentiment models                                        |
+
+### Commands
+
+Run these from the repository root.
+
+| Command                          | What it does                                          |
+| -------------------------------- | ----------------------------------------------------- |
+| `npm run dev`                    | API + web app together                                |
+| `npm run models:download`        | Download the sentiment models (once)                  |
+| `npm run rag:ingest -- <folder>` | Index a folder of documents into Chroma               |
+| `npm test`                       | Run the tests                                         |
+| `npm run lint`                   | ESLint                                                |
+| `npm run format`                 | Prettier                                              |
+| `npm run typecheck`              | TypeScript, no output emitted                         |
+| `npm run check`                  | format + lint + typecheck + test — run before pushing |
+| `npm run build`                  | Production web bundle into `packages/web/dist/`       |
+
+### Troubleshooting
+
+| Problem                                                   | Fix                                                                                    |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `sentiment: disabled` at startup                          | Run `npm run models:download`, then restart.                                           |
+| `simulation: disabled` or `accuracy: disabled` at startup | Set `OPENAI_API_KEY` in `packages/server/.env`, then restart.                          |
+| Uploads or accuracy analysis return `503`                 | Set `RAG_ENABLED=true` and `OPENAI_API_KEY`, and check that Chroma is running.         |
+| `CHROMA_URL must be an HTTP(S) origin...`                 | Use only the address, such as `http://127.0.0.1:8000`, with no path.                   |
+| `OPENAI_API_KEY is required when ...`                     | A feature was switched on without a key. Add the key or remove the setting.            |
+| `chroma` or `hf` is not recognized                        | Install it with pip (above), and check that Python's scripts folder is on your `PATH`. |
 
 ### Uploading Documents
 
