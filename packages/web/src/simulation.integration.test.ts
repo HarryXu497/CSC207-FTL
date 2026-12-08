@@ -1,5 +1,11 @@
 import { once } from 'node:events';
-import { EMOTION_LABELS, type Call, type Document, type Message } from '@recall/server/entities';
+import {
+  EMOTION_LABELS,
+  type Call,
+  type CustomerDebrief,
+  type Document,
+  type Message,
+} from '@recall/server/entities';
 import {
   AnalyseMessages,
   createMessageRepositoryBuilder,
@@ -13,12 +19,14 @@ import {
   type LlmClient,
   type Retriever,
 } from '@recall/server/repository';
+import { RagCustomerDebriefGenerator } from '@recall/server/repository/simulation/CustomerDebriefGenerator';
 import { createApp } from '@recall/server/server';
 import { describe, expect, it, vi } from 'vitest';
 import { api } from './api';
 
+//FOR THE BELOW: refer to the test titles for documentation for each test
 describe('simulation through the web API client', () => {
-  it('branches, saves an agent turn, retries generation with company context, and reopens the conversation', async () => {
+  it('branches, retries debrief generation, saves a customer reply, and reopens the conversation', async () => {
     const call: Call = {
       id: 'call-1',
       customerName: 'Priya',
@@ -43,21 +51,35 @@ describe('simulation through the web API client', () => {
     ];
     await factory('calls', call.id).addMessages(history);
     const original = await factory('calls', call.id).getAllMessages();
+
     const document: Document = {
       id: 'replacement-policy',
       content: 'Damaged deliveries can be replaced within 14 days.',
       metadata: { source: 'replacement-policy.txt' },
     };
+    const debrief: CustomerDebrief = {
+      version: 1,
+      problem: 'The customer reports that their lamp arrived damaged.',
+      goal: null,
+      knownFacts: ['The customer reports that their lamp arrived damaged.'],
+      unknowns: ['Order number', 'Requested resolution'],
+      unverifiedClaims: [],
+    };
+
     const retriever: Retriever = { search: vi.fn().mockResolvedValue([document]) };
     const complete = vi
       .fn<LlmClient['complete']>()
       .mockRejectedValueOnce(new Error('Provider temporarily unavailable'))
-      .mockResolvedValue('My order number is 123.');
+      .mockResolvedValueOnce(JSON.stringify(debrief))
+      .mockResolvedValueOnce('I do not have my order number handy.');
+
     const simulationRepo = new StoredSimulationRepository(
-      calls,
+      branches,
       factory,
-      new RagSimulationGenerator(retriever, { complete }),
+      new RagSimulationGenerator({ complete }),
+      new RagCustomerDebriefGenerator(retriever, { complete }),
     );
+
     const analyze = vi.fn<AccuracyAnalyzer['analyze']>().mockResolvedValue({
       claims: [],
       documents: { required: [], recommended: [] },
@@ -97,6 +119,7 @@ describe('simulation through the web API client', () => {
         status: 404,
         message: 'Call not found: missing-call',
       });
+
       const { branch } = await api.createBranch(call.id, { branchIndex: 1 });
       expect((await api.listBranches(call.id)).branches).toEqual([branch]);
       expect((await api.getBranch(call.id, branch.id)).branch).toEqual(branch);
@@ -107,6 +130,7 @@ describe('simulation through the web API client', () => {
         role: 'agent',
         content: 'I can arrange a replacement. What is your order number?',
       });
+
       const logging = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
         await expect(
@@ -115,15 +139,24 @@ describe('simulation through the web API client', () => {
       } finally {
         logging.mockRestore();
       }
+
       expect(await api.getBranchMessages(call.id, branch.id)).toEqual({
         messages: [...prefix, agent],
       });
+      expect((await branches.getBranch(branch.id)).customerDebrief).toBeUndefined();
+
       const { message: customer } = await api.simulateMessage(call.id, branch.id, {
         expectedLastMessageId: agent.id,
       });
-      expect(customer).toMatchObject({ role: 'customer', content: 'My order number is 123.' });
+      expect(customer).toMatchObject({
+        role: 'customer',
+        content: 'I do not have my order number handy.',
+      });
+
       const conversation = { messages: [...prefix, agent, customer] };
       expect(await api.getBranchMessages(call.id, branch.id)).toEqual(conversation);
+      expect((await api.getBranch(call.id, branch.id)).branch.customerDebrief).toEqual(debrief);
+
       const accuracy = await api.analyzeBranchAccuracy(call.id, branch.id);
       expect(analyze).toHaveBeenCalledWith(
         conversation.messages.map(({ role, content }) => ({ role, content })),
@@ -137,24 +170,38 @@ describe('simulation through the web API client', () => {
       );
       expect(await api.getBranchSentiment(call.id, branch.id)).toEqual(sentiment);
       expect(await api.getCallMessages(call.id)).toEqual({ messages: original });
+
       expect(retriever.search).toHaveBeenCalledTimes(2);
-      expect(retriever.search).toHaveBeenCalledWith(expect.stringContaining(agent.content), 5);
-      expect(complete).toHaveBeenCalledTimes(2);
-      expect(JSON.parse(complete.mock.calls[0]![0].user)).toEqual({
+      for (const [query, limit] of vi.mocked(retriever.search).mock.calls) {
+        expect(query).toContain('My lamp arrived damaged.');
+        expect(query).not.toContain(agent.content);
+        expect(query).not.toContain('Later original response.');
+        expect(limit).toBe(5);
+      }
+
+      expect(complete).toHaveBeenCalledTimes(3);
+      const debriefRequest = JSON.parse(complete.mock.calls[1]![0].user);
+      expect(debriefRequest).toEqual({
         scenario: { customerName: call.customerName, topic: call.topic },
+        history: [{ role: 'customer', content: 'My lamp arrived damaged.' }],
+        companyDocuments: [{ id: document.id, content: document.content }],
+      });
+
+      const replyRequest = JSON.parse(complete.mock.calls[2]![0].user);
+      expect(replyRequest).toEqual({
+        scenario: { customerName: call.customerName, topic: call.topic },
+        debrief,
         history: [
           { role: 'customer', content: 'My lamp arrived damaged.' },
           { role: 'agent', content: agent.content },
         ],
-        companyDocuments: [
-          { id: document.id, source: 'replacement-policy.txt', content: document.content },
-        ],
       });
+      expect(complete.mock.calls[2]![0].user).not.toContain(document.content);
 
       await expect(
         api.simulateMessage(call.id, branch.id, { expectedLastMessageId: agent.id }),
       ).rejects.toMatchObject({ status: 409 });
-      expect(complete).toHaveBeenCalledTimes(2);
+      expect(complete).toHaveBeenCalledTimes(3);
       expect(await api.getBranchMessages(call.id, branch.id)).toEqual(conversation);
     } finally {
       vi.unstubAllGlobals();
