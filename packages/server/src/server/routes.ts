@@ -26,7 +26,7 @@ import {
 import { documentUpload, handleUploadErrors } from './middleware';
 import { createHealthRouter, createMessagesRouter } from './routers';
 
-/** Optional services. A missing service makes its routes respond with 503. */
+/** Optional services. A missing service makes the corresponding routes respond with 503. */
 export interface ServerServices {
   analyseMessages?: SentimentAnalyzer | null;
   accuracyAnalyzer?: AccuracyAnalyzer | null;
