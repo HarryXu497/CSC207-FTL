@@ -1,13 +1,10 @@
 /**
  * Server entry point
  */
-import { resolve } from 'node:path';
 import { ChatOpenAI } from '@langchain/openai';
-import { ChromaClient } from 'chromadb';
 import type { AccuracyRepository, CallRepository, SentimentRepository } from 'src/repository';
 import {
   ChatModelLlmClient,
-  ChromaRetriever,
   createMessageRepositoryBuilder,
   FirestoreAccuracyRepository,
   FirestoreCallRepository,
@@ -20,6 +17,9 @@ import {
   type MessageRepositoryBuilder,
 } from 'src/repository';
 import { createApp } from 'src/server';
+import { buildRagIngestor, buildRagRetriever } from './config/rag';
+import { resolveSentimentModelPath } from './config/sentiment';
+import { buildSimulationRepository } from './config/simulation';
 import {
   FirestoreBranchRepository,
   InMemoryBranchRepository,
@@ -57,20 +57,16 @@ function buildBranchRepository(
 }
 
 async function buildSentimentDeps(): Promise<AnalyseMessages | null> {
-  const modelDir = process.env.MODEL_DIR;
+  const modelPath = resolveSentimentModelPath();
+  if (!modelPath) return null;
 
-  if (!modelDir) {
-    return null;
-  }
-
-  const modelPath = resolve(modelDir);
   const classifier = await GoEmotionsClassifier.create(modelPath);
   const vadEstimator = await VadBertEstimator.create(modelPath);
   return new AnalyseMessages(classifier, vadEstimator);
 }
 
 function buildAccuracyAnalyzer(): AccuracyAnalyzer | null {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
 
   if (!apiKey) {
     return null;
@@ -80,17 +76,11 @@ function buildAccuracyAnalyzer(): AccuracyAnalyzer | null {
     model: process.env.ACCURACY_MODEL ?? 'gpt-4o-mini',
     temperature: 0,
     apiKey,
+    timeout: 30_000,
+    maxRetries: 1,
   });
 
-  const chroma = new ChromaClient({
-    host: process.env.CHROMA_HOST ?? 'localhost',
-    port: Number(process.env.CHROMA_PORT ?? '8000'),
-  });
-
-  return new LlmAccuracyAnalyzer(
-    new ChatModelLlmClient(model),
-    new ChromaRetriever(chroma, process.env.CHROMA_COLLECTION ?? 'documents'),
-  );
+  return new LlmAccuracyAnalyzer(new ChatModelLlmClient(model), buildRagRetriever(apiKey));
 }
 
 async function main(): Promise<void> {
@@ -100,11 +90,15 @@ async function main(): Promise<void> {
   const analyseMessages = await buildSentimentDeps();
   const accuracyAnalyzer = buildAccuracyAnalyzer();
   const accuracyRepo = buildAccuracyRepository();
+  const simulationRepo = buildSimulationRepository(branchRepo, messageRepoFactory);
+  const ingestor = buildRagIngestor();
   const sentimentRepo = buildSentimentRepository();
   const app = createApp(callRepo, branchRepo, messageRepoFactory, BACKEND, {
     analyseMessages,
     accuracyAnalyzer,
     accuracyRepo,
+    simulationRepo,
+    ingestor,
     sentimentRepo,
   });
 
@@ -113,6 +107,10 @@ async function main(): Promise<void> {
     console.log('  ReCall API running');
     console.log(`  -> http://localhost:${PORT}/api/health`);
     console.log(`  storage: ${BACKEND}${BACKEND === 'memory' ? ' (resets on restart)' : ''}`);
+    console.log(`  simulation: ${simulationRepo ? 'enabled' : 'disabled'}`);
+    console.log(
+      `  sentiment: ${analyseMessages ? 'enabled' : 'disabled (run npm run models:download and restart)'}`,
+    );
     console.log(`  accuracy: ${accuracyAnalyzer ? 'enabled' : 'disabled (no OPENAI_API_KEY)'}`);
     console.log('');
   });

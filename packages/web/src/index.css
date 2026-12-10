@@ -1,14 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 @import 'tailwindcss';
 
 @theme {
-  /*--color-base: '#FFF8F0';*/
-  --color-base: #fff8f0;
+  --color-base: #f9f7f2;
   --color-card: #ffffff;
-  --color-header: #d6cdcb;
+  --color-header: #ffffff;
   --color-primary: #2e2e2e;
   --color-secondary: #7b7c7e;
   --color-tertiary: #cdd2e0;
+  --color-border: #e8e1d8;
   --color-inverse: #ffffff;
+  --color-brand: #ff5a45;
   --color-accent-red: #f96c49;
   --color-accent-blue: #53a3f1;
   --color-score-great: #0dd3ff;
@@ -26,16 +28,22 @@
 
 @layer components {
   .card {
-    @apply bg-card border-2 border-tertiary;
+    @apply bg-card border border-tertiary;
   }
   .navBar {
-    @apply bg-header text-primary;
+    @apply bg-header text-primary border-b border-tertiary;
+  }
+  .navLinkActive {
+    @apply bg-base rounded-lg px-3 py-1.5;
+  }
+  .navLinkInactive {
+    @apply px-3 py-1.5;
   }
   .profileIcon {
     @apply bg-accent-red text-inverse rounded-full w-10 h-10;
   }
   .message {
-    @apply bg-card p-2 flex;
+    @apply p-4 flex;
   }
   .messageHeader {
     @apply flex justify-start items-center gap-3;
@@ -44,13 +52,10 @@
     @apply mt-2;
   }
   .conversation {
-    @apply bg-card p-2 m-2 overflow-y-auto h-[calc(100vh-8rem)];
+    @apply border rounded-lg overflow-y-auto h-[calc(100vh-8rem)];
   }
   .conversationHeader {
     @apply bg-card border-b-2 border-tertiary sticky top-0 z-10 p-2;
-  }
-  .conversationBody {
-    @apply m-4;
   }
   .conversationEnd {
     @apply text-secondary text-sm text-center mt-2 pb-2;
@@ -64,8 +69,15 @@
   .scoreCardSimple p {
     @apply font-black text-xl;
   }
-  .score {
-    @apply font-black text-2xl text-center p-2;
+  .sentimentScore {
+    @apply font-black text-xl text-center p-2;
+  }
+  .accuracyScore {
+    @apply flex items-center justify-center text-white text-xl rounded-full w-6 h-6;
+  }
+  .accuracyScore svg {
+    fill: white;
+    stroke: white;
   }
   .feedback {
     @apply p-2;

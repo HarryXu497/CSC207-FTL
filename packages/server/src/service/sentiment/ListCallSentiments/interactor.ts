@@ -1,14 +1,11 @@
 import type { Call } from 'src/entities';
 import { NotFoundError } from 'src/errors';
-import {
-  FirestoreBranchRepository,
-  FirestoreCallRepository,
-  type AnalyseMessages,
-  type BranchRepository,
-  type CallRepository,
-  type MessageRepositoryBuilder,
-  type MessageResult,
-  type SentimentRepository,
+import type {
+  BranchRepository,
+  CallRepository,
+  MessageRepositoryBuilder,
+  SentimentAnalyzer,
+  SentimentRepository,
 } from 'src/repository';
 import { TARGET_LABELS } from '../target';
 import type { ListCallSentimentsInputBoundary, ListCallSentimentsInputData } from './input';
@@ -23,7 +20,7 @@ export class ListCallSentimentsInteractor implements ListCallSentimentsInputBoun
     private readonly callsRepo: CallRepository,
     private readonly branchRepo: BranchRepository,
     private readonly messageRepoFactory: MessageRepositoryBuilder,
-    private readonly analyseMessages: AnalyseMessages,
+    private readonly analyseMessages: SentimentAnalyzer,
     private readonly sentimentRepo: SentimentRepository,
   ) {}
 
@@ -42,20 +39,17 @@ export class ListCallSentimentsInteractor implements ListCallSentimentsInputBoun
       throw e;
     }
 
-    const collection =
-      target === 'call' ? FirestoreCallRepository.COLLECTION : FirestoreBranchRepository.COLLECTION;
+    const collection = target === 'call' ? 'calls' : 'branches';
     const messages = await this.messageRepoFactory(collection, id).getAllMessages();
 
     const results = await this.analyseMessages.handle({
       messages: messages.map((message) => message.content),
     });
 
-    const messageSentiments = messages
-      .filter((_, i) => Boolean(results[i]))
-      .map((message, i) => {
-        const result = results[i] as MessageResult;
-        return { messageId: message.id, result };
-      });
+    const messageSentiments = messages.flatMap((message, index) => {
+      const result = results[index];
+      return result ? [{ messageId: message.id, result }] : [];
+    });
 
     await this.sentimentRepo.setSentiment(id, messageSentiments);
 

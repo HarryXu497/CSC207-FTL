@@ -2,29 +2,38 @@
  * Creates the router and handles route configuration
  */
 import { Router } from 'express';
-import {
-  type AccuracyAnalyzer,
-  type AccuracyRepository,
-  type AnalyseMessages,
-  type BranchRepository,
-  type CallRepository,
-  type MessageRepositoryBuilder,
-  type SentimentRepository,
+import type {
+  AccuracyAnalyzer,
+  AccuracyRepository,
+  BranchRepository,
+  CallRepository,
+  Ingestor,
+  MessageRepositoryBuilder,
+  SentimentAnalyzer,
+  SentimentRepository,
+  SimulationRepository,
 } from 'src/repository';
 import {
   AccuracyController,
   BranchController,
   CallController,
+  DocumentsController,
   SentimentController,
+  SimulateMessageInteractor,
+  SimulationController,
+  UploadDocumentInteractor,
 } from 'src/service';
+import { documentUpload, handleUploadErrors } from './middleware';
 import { createHealthRouter, createMessagesRouter } from './routers';
 
-/** Optional services. A missing service makes the corresponding routes respond with 503 */
+/** Optional services. A missing service makes its routes respond with 503. */
 export interface ServerServices {
-  analyseMessages?: AnalyseMessages | null;
+  analyseMessages?: SentimentAnalyzer | null;
   accuracyAnalyzer?: AccuracyAnalyzer | null;
   accuracyRepo?: AccuracyRepository | null;
   sentimentRepo?: SentimentRepository | null;
+  simulationRepo?: SimulationRepository | null;
+  ingestor?: Ingestor | null;
 }
 
 export function createRouter(
@@ -44,12 +53,22 @@ export function createRouter(
     sentimentRepo,
   );
   const branchController = new BranchController(callRepo, branchRepo, accuracyRepo, sentimentRepo);
+  const ingestor = services.ingestor ?? null;
+  const documentsController = new DocumentsController(
+    ingestor ? new UploadDocumentInteractor(ingestor) : null,
+    documentUpload.single('file'),
+    handleUploadErrors,
+  );
   const sentimentController = new SentimentController(
     callRepo,
     branchRepo,
     messageRepoFactory,
     services.analyseMessages ?? null,
     sentimentRepo,
+  );
+  const simulationRepo = services.simulationRepo ?? null;
+  const simulationController = new SimulationController(
+    simulationRepo ? new SimulateMessageInteractor(callRepo, branchRepo, simulationRepo) : null,
   );
   const accuracyController = new AccuracyController(
     services.accuracyAnalyzer ?? null,
@@ -61,9 +80,11 @@ export function createRouter(
 
   router.use(createHealthRouter(backend));
   router.use(callController.router());
-  router.use(createMessagesRouter(callRepo, messageRepoFactory));
+  router.use(documentsController.router());
+  router.use(createMessagesRouter(callRepo, branchRepo, messageRepoFactory));
   router.use(branchController.router());
   router.use(sentimentController.router());
+  router.use(simulationController.router());
   router.use(accuracyController.router());
 
   return router;

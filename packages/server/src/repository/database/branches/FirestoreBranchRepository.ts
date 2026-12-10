@@ -1,5 +1,11 @@
+import {
+  getBranchPrefixLength,
+  type Branch,
+  type Call,
+  type CustomerDebrief,
+  type Message,
+} from 'src/entities';
 import { NotFoundError } from 'src/errors';
-import type { Branch, Call, Message } from 'src/entities';
 import { FirestoreCallRepository } from '../calls';
 import { FirestoreMessageRepository } from '../messages';
 import { Firebase } from '../utils';
@@ -46,18 +52,15 @@ export class FirestoreBranchRepository implements BranchRepository {
   /**
    * Creates a branch from a given call and branch index
    * @param callId The id of the call to branch from
-   * @param branchIndex The messages index from which to branch off from
+   * @param branchIndex The original message to replace; only earlier messages are copied
    */
   async createBranchFromCall(callId: string, branchIndex: number): Promise<string> {
-    if (branchIndex < 0) {
-      throw Error(`Branch index must be non-negative, got ${branchIndex}`);
-    }
     const db = Firebase.getInstance();
     const collectionRef = db.collection(FirestoreBranchRepository.COLLECTION);
 
     const callSnapshot = await db.collection(FirestoreCallRepository.COLLECTION).doc(callId).get();
     if (!callSnapshot.exists) {
-      throw Error(`Call document with id does not exist, got ${callId}`);
+      throw new NotFoundError('Call', callId);
     }
 
     const messagesSnapshot = await db
@@ -67,14 +70,10 @@ export class FirestoreBranchRepository implements BranchRepository {
       .orderBy('createdAt', 'asc')
       .get();
 
-    if (branchIndex >= messagesSnapshot.size) {
-      throw Error(
-        `Branch index out of range: got ${branchIndex}, call has ${messagesSnapshot.size} messages`,
-      );
-    }
+    const prefixLength = getBranchPrefixLength(branchIndex, messagesSnapshot.size);
 
     const messagesToCopy = messagesSnapshot.docs
-      .slice(0, branchIndex + 1)
+      .slice(0, prefixLength)
       .map((doc) => doc.data() as Omit<Message, 'id'>);
 
     const callData = callSnapshot.data() as Omit<Call, 'id'>;
@@ -106,6 +105,38 @@ export class FirestoreBranchRepository implements BranchRepository {
 
     await Promise.all(commits);
     return docRef.id;
+  }
+
+  /**
+   * Saves the customer's debrief in Firestore if the branch does not have one yet.
+   *
+   *
+   * @param branchId - The id of the branch receiving the debrief
+   * @param debrief - The validated candidate, generated before this method is called
+   * @returns the debrief stored on the branch after the transaction succeeds
+   * @throws If the branch does not exist or the transaction fails.
+   */
+  async setCustomerDebriefIfAbsent(
+    branchId: string,
+    debrief: CustomerDebrief,
+  ): Promise<CustomerDebrief> {
+    const db = Firebase.getInstance();
+    const ref = db.collection(FirestoreBranchRepository.COLLECTION).doc(branchId);
+
+    return db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new NotFoundError('Branch', branchId);
+
+      const branch = snapshot.data() as Omit<Branch, 'id'>;
+      // A competing request may already have saved a debrief. Reuse that exact value.
+      if (branch.customerDebrief !== null && branch.customerDebrief !== undefined) {
+        return branch.customerDebrief;
+      }
+
+      // Update only the debrief field so the branch's other stored data is preserved.
+      transaction.update(ref, { customerDebrief: debrief });
+      return debrief;
+    });
   }
 
   /**

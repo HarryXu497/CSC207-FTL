@@ -1,9 +1,9 @@
 import { Router, type Request } from 'express';
 import type {
-  AnalyseMessages,
   BranchRepository,
   CallRepository,
   MessageRepositoryBuilder,
+  SentimentAnalyzer,
   SentimentRepository,
 } from 'src/repository';
 import {
@@ -23,7 +23,7 @@ export class SentimentController {
     private readonly callsRepo: CallRepository,
     private readonly branchRepo: BranchRepository,
     private readonly messageRepoFactory: MessageRepositoryBuilder,
-    private readonly analyseMessages: AnalyseMessages | null,
+    private readonly analyseMessages: SentimentAnalyzer | null,
     private readonly sentimentRepo: SentimentRepository | null,
   ) {}
 

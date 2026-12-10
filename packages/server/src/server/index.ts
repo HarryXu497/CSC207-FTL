@@ -1,2 +1,2 @@
 export * from './app';
-export * from './routes';
+export type { ServerServices } from './routes';

@@ -1,25 +1,23 @@
 type ScoreProps = {
   score: number;
-  sentimentScale?: boolean;
 };
 
-export default function Score({ score }: ScoreProps) {
-  function scoreColor(score: number): string {
-    if (score <= 20) {
-      return 'text-score-poor';
-    }
-    if (score <= 40) {
-      return 'text-score-weak';
-    }
-    if (score <= 60) {
-      return 'text-score-ok';
-    }
-    if (score <= 80) {
-      return 'text-score-good';
-    }
-    return 'text-score-great';
+function scoreColor(score: number): string {
+  if (score <= 20) {
+    return 'text-score-poor';
   }
+  if (score <= 40) {
+    return 'text-score-weak';
+  }
+  if (score <= 60) {
+    return 'text-score-ok';
+  }
+  if (score <= 80) {
+    return 'text-score-good';
+  }
+  return 'text-score-great';
+}
 
-  const colorScore = (score + 1) * 50;
-  return <p className={`score ${scoreColor(colorScore)}`}>{score.toPrecision(3)}</p>;
+export default function Score({ score }: ScoreProps) {
+  return <p className={`score ${scoreColor((score + 1) * 50)}`}>{Math.round((score + 1) * 50)}</p>;
 }
