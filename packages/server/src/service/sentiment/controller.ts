@@ -18,6 +18,10 @@ import {
 } from './ListCallSentiments';
 import type { SentimentTarget } from './target';
 
+/**
+ * Validates sentiment request parameters and connects the interactors to HTTP presenters.
+ * Model availability is checked here before starting analysis.
+ */
 export class SentimentController {
   constructor(
     private readonly callsRepo: CallRepository,
@@ -97,6 +101,12 @@ export class SentimentController {
     return router;
   }
 
+  /**
+   * Starts analysis when both the analyzer and result storage are configured.
+   * @param id - The id of the call or branch to analyze
+   * @param target - Selects which stored transcript to analyze
+   * @param presenter - Presents results or reports that analysis is unavailable
+   */
   private async analyzeStored(
     id: string,
     target: SentimentTarget,
@@ -118,6 +128,12 @@ export class SentimentController {
     await interactor.handle({ id, target }, presenter);
   }
 
+  /**
+   * Reads a saved result. Reading requires storage but does not require loaded models.
+   * @param id - The id of the call or branch whose result should be read
+   * @param target - Identifies the kind of record in not-found messages
+   * @param presenter - Presents the saved result or storage availability error
+   */
   private async getSaved(
     id: string,
     target: SentimentTarget,
