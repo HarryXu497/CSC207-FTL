@@ -17,6 +17,7 @@ import {
   type MessageRepositoryBuilder,
 } from 'src/repository';
 import { createApp } from 'src/server';
+import { optionalService } from './config/optional';
 import { buildRagIngestor, buildRagRetriever } from './config/rag';
 import { resolveSentimentModelPath } from './config/sentiment';
 import { buildSimulationRepository } from './config/simulation';
@@ -87,11 +88,13 @@ async function main(): Promise<void> {
   const callRepo = buildCallRepository();
   const messageRepoFactory = createMessageRepositoryBuilder(BACKEND);
   const branchRepo = buildBranchRepository(callRepo, messageRepoFactory);
-  const analyseMessages = await buildSentimentDeps();
-  const accuracyAnalyzer = buildAccuracyAnalyzer();
+  const analyseMessages = await optionalService('sentiment', buildSentimentDeps);
+  const accuracyAnalyzer = await optionalService('accuracy', buildAccuracyAnalyzer);
   const accuracyRepo = buildAccuracyRepository();
-  const simulationRepo = buildSimulationRepository(branchRepo, messageRepoFactory);
-  const ingestor = buildRagIngestor();
+  const simulationRepo = await optionalService('simulation', () =>
+    buildSimulationRepository(branchRepo, messageRepoFactory),
+  );
+  const ingestor = await optionalService('document upload', buildRagIngestor);
   const sentimentRepo = buildSentimentRepository();
   const app = createApp(callRepo, branchRepo, messageRepoFactory, BACKEND, {
     analyseMessages,
@@ -111,7 +114,10 @@ async function main(): Promise<void> {
     console.log(
       `  sentiment: ${analyseMessages ? 'enabled' : 'disabled (run npm run models:download and restart)'}`,
     );
-    console.log(`  accuracy: ${accuracyAnalyzer ? 'enabled' : 'disabled (no OPENAI_API_KEY)'}`);
+    const accuracyOff = process.env.OPENAI_API_KEY?.trim()
+      ? 'see warning above'
+      : 'no OPENAI_API_KEY';
+    console.log(`  accuracy: ${accuracyAnalyzer ? 'enabled' : `disabled (${accuracyOff})`}`);
     console.log('');
   });
 }
