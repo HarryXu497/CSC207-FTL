@@ -5,19 +5,30 @@ import Score from './Score';
 import SentimentTrend from './SentimentTrend';
 
 interface PracticeSentimentPanelProps {
+  /** The practice branch's messages, oldest first. */
   messages: Message[];
+  /** The saved sentiment result for the branch, with its loading state and analyze action. */
   analysis: StoredBranchAnalysis<ListCallSentimentsOutputData>;
 }
 
+/**
+ * Shows sentiment for a practice branch and lets the user run the analysis.
+ *
+ * It reports how many messages have a score, how many could not be scored, the
+ * latest customer score, and a trend chart. Messages added after the last
+ * analysis are not counted until the user selects "Analyze sentiment" again.
+ */
 export default function PracticeSentimentPanel({
   messages,
   analysis,
 }: PracticeSentimentPanelProps) {
+  // Look up each message's result by ID. Messages added since the last analysis have none.
   const results = new Map(
     analysis.data?.messageSentiments.map((item) => [item.messageId, item.result]),
   );
   const covered = messages.filter((message) => results.has(message.id));
   const failed = covered.filter((message) => !results.get(message.id)?.ok).length;
+  // The customer's latest message shows whether the practice reply is helping.
   const latestCustomer = [...messages].reverse().find((message) => message.role === 'customer');
   const latestResult = latestCustomer ? results.get(latestCustomer.id) : undefined;
 

@@ -10,6 +10,10 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 - [Brief User Guide](#brief-user-guide)
 - [Hosting / Installation Instructions](#hosting--installation-instructions)
+  - [Prerequisites](#prerequisites)
+  - [Turn on the AI features](#4-turn-on-the-ai-features)
+  - [Environment Variables](#environment-variables)
+  - [Troubleshooting](#troubleshooting)
   - [Uploading Documents](#uploading-documents)
 - [Technical Overview](#technical-overview)
   - [Sentiment](#sentiment)
@@ -49,17 +53,60 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 ## Hosting / Installation Instructions
 
-### Run it
+ReCall runs as two local processes: an Express API on port `4000` and a React web app on port `5173`. Browsing calls, branching and practising need only Node. Each AI feature needs some extra setup, so you can switch on only the features you want:
 
-Needs **Node 20+** (`node -v`). Nothing else — no database to install, no cloud
-account.
+| Feature                                                              | What it needs                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------- |
+| Calls, branches and practice messages                                | Node.js only                                   |
+| [Sentiment analysis](#sentiment-analysis-setup)                      | Sentiment models downloaded once (Python `hf`) |
+| [Customer simulation](#customer-simulation-setup)                    | An OpenAI API key                              |
+| [Accuracy and document uploads](#accuracy-and-document-upload-setup) | An OpenAI API key and a running Chroma server  |
+| [Saving data between restarts](#firestore-setup)                     | A Firebase project with Firestore              |
+
+### Prerequisites
+
+- **Node.js 20 or later** (24 recommended) and npm. Check with `node -v`.
+- **Git**, to clone the repository.
+- **Python 3 and pip**, only for the sentiment models and Chroma.
+- **An OpenAI API key**, only for simulation, accuracy and document uploads.
+- **A Firebase project**, only if you want data to persist.
+
+### 1. Clone and install
 
 ```bash
-npm install
+git clone https://github.com/HarryXu497/CSC207-FTL.git
+cd CSC207-FTL
+npm ci
+```
+
+### 2. Create the server's environment file
+
+All server settings live in `packages/server/.env`. Start from the example file:
+
+```bash
+cp packages/server/.env.example packages/server/.env
+```
+
+On Windows PowerShell, use `Copy-Item packages/server/.env.example packages/server/.env`. The `.env` file is gitignored, so your keys are never committed.
+
+### 3. Start the app
+
+```bash
 npm run dev
 ```
 
-Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
+Open <http://localhost:5173>. With the default settings, calls are stored in memory: two sample calls are loaded, and everything resets when the server restarts.
+
+The server prints which features are on when it starts. With no extra setup, you will see:
+
+```
+  ReCall API running
+  -> http://localhost:4000/api/health
+  storage: memory (resets on restart)
+  simulation: disabled
+  sentiment: disabled (run npm run models:download and restart)
+  accuracy: disabled (no OPENAI_API_KEY)
+```
 
 |                   |                                    |
 | ----------------- | ---------------------------------- |
@@ -67,28 +114,121 @@ Open <http://localhost:5173>. Two demo calls are loaded; add one with the form.
 | API               | <http://localhost:4000/api/calls>  |
 | Is the API alive? | <http://localhost:4000/api/health> |
 
-### API Commands
+Restart `npm run dev` after changing `.env` or downloading models.
 
-| Command             | What it does                                          |
-| ------------------- | ----------------------------------------------------- |
-| `npm run dev`       | API + web app together                                |
-| `npm test`          | Run the tests                                         |
-| `npm run lint`      | ESLint                                                |
-| `npm run format`    | Prettier                                              |
-| `npm run typecheck` | TypeScript, no output emitted                         |
-| `npm run check`     | format + lint + typecheck + test — run before pushing |
-| `npm run build`     | Production web bundle into `packages/web/dist/`       |
+### 4. Turn on the AI features
 
-### Storage
+#### Sentiment analysis setup
 
-Defaults to an in-memory `Map`, so the app runs with no setup and resets on
-restart. Both implementations satisfy the same `CallRepository` interface, so
-switching is one environment variable and no code change:
+Sentiment runs two models locally (GoEmotions and VAD-BERT), so it needs no API key. Install the Hugging Face CLI, then download the models once:
 
 ```bash
-cp packages/server/.env.example packages/server/.env
-# then set DATA_BACKEND=firestore and add your Firebase project id + key path
+pip install -U huggingface_hub
+npm run models:download
 ```
+
+The models are saved to `packages/server/models`. Set `MODEL_DIR` only if you keep them somewhere else.
+
+#### Customer simulation setup
+
+Add your OpenAI key to `packages/server/.env`:
+
+```bash
+OPENAI_API_KEY=sk-...
+```
+
+Simulation uses `gpt-4o-mini` by default; set `SIMULATION_MODEL` to use another model, or `SIMULATION_ENABLED=false` to turn it off. Simulation works without Chroma, but the simulated customer is more realistic when company documents are indexed (see the next step).
+
+#### Accuracy and document upload setup
+
+Accuracy checks the agent's statements against your company documents, which are stored in a Chroma vector database. Install and start Chroma in a separate terminal from the repository root:
+
+```bash
+pip install chromadb
+chroma run --path ./chroma-data --host 127.0.0.1 --port 8000
+```
+
+Then add these lines to `packages/server/.env`:
+
+```bash
+OPENAI_API_KEY=sk-...
+CHROMA_URL=http://127.0.0.1:8000
+RAG_ENABLED=true
+```
+
+Add documents in either of two ways:
+
+- Upload them one at a time from the **Documents** page in the web app (see [Uploading Documents](#uploading-documents)).
+- Index a whole folder of `.txt`, `.md` or `.pdf` files from the command line:
+
+  ```bash
+  npm run rag:ingest -- /path/to/policies
+  ```
+
+See [Recommended Documents for Knowledge Base](#recommended-documents-for-knowledge-base) for what to include.
+
+#### Firestore setup
+
+By default, data is kept in memory and lost on restart. To keep it, store it in Firebase Firestore:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com/) and add a Firestore database.
+2. Go to **Project settings → Service accounts → Generate new private key**, and save the file as `packages/server/serviceAccount.json`. This file is gitignored; never commit it.
+3. Add these lines to `packages/server/.env`:
+
+   ```bash
+   DATA_BACKEND=firestore
+   FIREBASE_PROJECT_ID=your-project-id
+   GOOGLE_APPLICATION_CREDENTIALS=./serviceAccount.json
+   ```
+
+Firestore starts empty; import a call from the **Calls** page to begin. All storage implementations satisfy the same repository interfaces, so switching backends needs no code change.
+
+### Environment Variables
+
+All variables go in `packages/server/.env`. Every one is optional.
+
+| Variable                         | Default                  | What it does                                                               |
+| -------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `PORT`                           | `4000`                   | API port. The web app expects `4000`, so change it only for the API alone. |
+| `DATA_BACKEND`                   | `memory`                 | `memory` (resets on restart) or `firestore`                                |
+| `FIREBASE_PROJECT_ID`            |                          | Firebase project ID, when `DATA_BACKEND=firestore`                         |
+| `GOOGLE_APPLICATION_CREDENTIALS` |                          | Path to the Firebase service account key                                   |
+| `OPENAI_API_KEY`                 |                          | Turns on simulation and accuracy; required for document uploads            |
+| `SIMULATION_ENABLED`             | on when a key is set     | Set to `false` to turn customer simulation off                             |
+| `SIMULATION_MODEL`               | `gpt-4o-mini`            | Chat model for the simulated customer                                      |
+| `ACCURACY_MODEL`                 | `gpt-4o-mini`            | Chat model for accuracy checks                                             |
+| `RAG_ENABLED`                    | `false`                  | Set to `true` to turn on document uploads                                  |
+| `CHROMA_URL`                     | `http://localhost:8000`  | Chroma server address (no path)                                            |
+| `CHROMA_COLLECTION`              | `documents`              | Chroma collection that holds the documents                                 |
+| `RAG_EMBEDDING_MODEL`            | `text-embedding-3-small` | OpenAI embedding model for documents                                       |
+| `MODEL_DIR`                      | `models`                 | Folder holding the sentiment models                                        |
+
+### Commands
+
+Run these from the repository root.
+
+| Command                          | What it does                                          |
+| -------------------------------- | ----------------------------------------------------- |
+| `npm run dev`                    | API + web app together                                |
+| `npm run models:download`        | Download the sentiment models (once)                  |
+| `npm run rag:ingest -- <folder>` | Index a folder of documents into Chroma               |
+| `npm test`                       | Run the tests                                         |
+| `npm run lint`                   | ESLint                                                |
+| `npm run format`                 | Prettier                                              |
+| `npm run typecheck`              | TypeScript, no output emitted                         |
+| `npm run check`                  | format + lint + typecheck + test — run before pushing |
+| `npm run build`                  | Production web bundle into `packages/web/dist/`       |
+
+### Troubleshooting
+
+| Problem                                                   | Fix                                                                                    |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `sentiment: disabled` at startup                          | Run `npm run models:download`, then restart.                                           |
+| `simulation: disabled` or `accuracy: disabled` at startup | Set `OPENAI_API_KEY` in `packages/server/.env`, then restart.                          |
+| Uploads or accuracy analysis return `503`                 | Set `RAG_ENABLED=true` and `OPENAI_API_KEY`, and check that Chroma is running.         |
+| `CHROMA_URL must be an HTTP(S) origin...`                 | Use only the address, such as `http://127.0.0.1:8000`, with no path.                   |
+| `OPENAI_API_KEY is required when ...`                     | A feature was switched on without a key. Add the key or remove the setting.            |
+| `chroma` or `hf` is not recognized                        | Install it with pip (above), and check that Python's scripts folder is on your `PATH`. |
 
 ### Uploading Documents
 

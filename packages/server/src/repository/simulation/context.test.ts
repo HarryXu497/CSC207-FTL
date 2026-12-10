@@ -26,6 +26,29 @@ describe('buildSimulationRetrievalQuery', () => {
     expect(history).toEqual(original);
   });
 
+  it('labels each message with its speaker and skips blank messages', () => {
+    const query = buildSimulationRetrievalQuery('  Refund request  ', [
+      { role: 'customer', content: '  I want a refund.  ' },
+      { role: 'agent', content: '   ' },
+      { role: 'agent', content: 'Which order is it?' },
+    ]);
+
+    expect(query).toBe(
+      'Topic: Refund request\nCUSTOMER: I want a refund.\nAGENT: Which order is it?',
+    );
+  });
+
+  it('returns an empty query when there is no topic or message text', () => {
+    expect(buildSimulationRetrievalQuery('', [])).toBe('');
+    expect(buildSimulationRetrievalQuery('   ', [{ role: 'customer', content: ' ' }])).toBe('');
+  });
+
+  it('uses the messages alone when the topic is blank', () => {
+    const query = buildSimulationRetrievalQuery(' ', [{ role: 'customer', content: 'Hello' }]);
+
+    expect(query).toBe('CUSTOMER: Hello');
+  });
+
   it('bounds long input without losing the latest question', () => {
     const latestQuestion = 'What is the replacement deadline?';
     const history: Pick<Message, 'role' | 'content'>[] = [

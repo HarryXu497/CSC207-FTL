@@ -4,6 +4,7 @@ import type { Call, Message, SentimentScore } from '@recall/server/entities';
 import { api } from './api';
 import Conversation from './components/Conversation';
 
+/** Colours for the message dots on the main call timeline, reused in order. */
 const nodeColors = [
   '#12c4e9',
   '#237bc0',
@@ -15,6 +16,14 @@ const nodeColors = [
   '#92a4cb',
 ];
 
+/**
+ * Formats how long after the start of the call a message was sent.
+ *
+ * @param start - ISO timestamp of the call's first message
+ * @param current - ISO timestamp of the message to label
+ * @returns Elapsed time as minutes:seconds (for example "2:05"), never negative,
+ * or "—" if either timestamp cannot be read
+ */
 function elapsedTime(start: string, current: string): string {
   const seconds = Math.max(0, Math.round((Date.parse(current) - Date.parse(start)) / 1000));
   if (!Number.isFinite(seconds)) return '—';
@@ -22,11 +31,22 @@ function elapsedTime(start: string, current: string): string {
 }
 
 type BranchTimelineProps = {
+  /** The original call's messages, oldest first. */
   messages: Message[];
+  /** Index of the message the practice branch will replace. */
   branchIndex: number;
+  /** Timestamp of the first message, used to label each dot with elapsed time. */
   timelineStart: string;
 };
 
+/**
+ * Draws the original call as a horizontal line of message dots, with a
+ * "practice" line curving off at the selected message.
+ *
+ * Messages before the branch point are highlighted, because those are the
+ * messages copied into the practice branch. The SVG widens with the call, and
+ * the wrapper scrolls sideways for long calls.
+ */
 function BranchTimeline({ messages, branchIndex, timelineStart }: BranchTimelineProps) {
   const startX = 100;
   const gap = 105;
@@ -102,9 +122,18 @@ function BranchTimeline({ messages, branchIndex, timelineStart }: BranchTimeline
   );
 }
 
+/** The preview conversation shows no sentiment, so it gets an empty score map. */
 const noSentiment = new Map<string, SentimentScore>();
 type CallData = { call: Call; messages: Message[] };
 
+/**
+ * The page for starting a practice branch from a call (route
+ * /calls/:callId/branch/new).
+ *
+ * The user picks the message to replace, previews the conversation up to that
+ * point, and starts practising. Keying the picker by call ID resets its state
+ * when the user moves to another call.
+ */
 export default function BranchSimulationPage() {
   const { callId } = useParams();
   return callId ? (
@@ -114,6 +143,12 @@ export default function BranchSimulationPage() {
   );
 }
 
+/**
+ * Loads a call and its transcript, then shows the branch point form.
+ *
+ * Shows a loading message first, and an error if either request fails. The
+ * requests are cancelled if the user leaves before they finish.
+ */
 function BranchPicker({ callId }: { callId: string }) {
   const [data, setData] = useState<CallData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,6 +206,14 @@ function BranchPicker({ callId }: { callId: string }) {
   );
 }
 
+/**
+ * The form for choosing where the practice branch starts.
+ *
+ * The latest agent message is selected by default, since that is usually the
+ * reply the user wants to redo. Submitting creates the branch on the server
+ * and opens it. The selected message and everything after it are left out of
+ * the branch, so the user writes a new reply in its place.
+ */
 function BranchPointForm({
   callId,
   messages,
@@ -181,7 +224,9 @@ function BranchPointForm({
   timelineStart: string;
 }) {
   const navigate = useNavigate();
+  // Set to false on unmount, so a late response does not update a closed page.
   const active = useRef(false);
+  // Blocks a double click from creating two branches before React re-renders.
   const requestPending = useRef(false);
   const [branchIndex, setBranchIndex] = useState(() => {
     const lastAgent = messages.findLastIndex((message) => message.role === 'agent');
@@ -189,6 +234,7 @@ function BranchPointForm({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The messages that will be copied into the new branch.
   const prefix = messages.slice(0, branchIndex);
 
   useEffect(() => {
