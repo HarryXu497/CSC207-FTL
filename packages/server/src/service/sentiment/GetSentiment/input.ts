@@ -7,7 +7,7 @@ export interface GetSentimentInputBoundary {
   handle(input: GetSentimentInputData, presenter: GetSentimentOutputBoundary): Promise<void>;
 }
 
-/** Identifies whose saved sentiment result should be read. */
+/** Identifies wHose saved sentiment result should be read. */
 export interface GetSentimentInputData {
   /** The id of the call or branch whose saved result is read. */
   id: string;
