@@ -21,6 +21,7 @@ Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
   - [Customer Simulation](#customer-simulation)
 - [System Architecture](#system-architecture)
 - [Clean Architecture and Usecases](#clean-architecture)
+  - [User Stories](#user-stories)
   - [Database Usecases](#database-usecases)
   - [Sentiment Usecases](#sentiment-usecases)
   - [Accuracy Usecases](#accuracy-usecases)
@@ -325,6 +326,17 @@ flowchart LR
 For more details on the server architecture, see [SERVER_ARCHITECTURE.md](./SERVER_ARCHITECTURE.md)
 
 ## Clean Architecture and Usecases
+
+### User Stories
+
+ReCall is built around these goals:
+
+1. **Review past calls.** As a call-center agent, I want to import and browse my past call transcripts so that I can revisit real conversations I've had.
+2. **Understand customer sentiment.** As an agent, I want to see how the customer's mood changed throughout a call so that I can spot the moments where the conversation went well or badly.
+3. **Check my accuracy.** As an agent, I want my answers checked against company policy so that I know where I gave customers wrong or incomplete information.
+4. **Keep reference material up to date.** As a team lead, I want to upload policy and product documents so that accuracy checks and simulated customers are based on our real, current information.
+5. **Practise a different response.** As an agent, I want to restart a past call from any moment and try a different reply, with a realistic simulated customer responding, so that I can practise handling difficult situations.
+6. **Compare my attempts.** As an agent, I want to switch between my practice attempts and compare their sentiment and accuracy so that I can see which approach worked best.
 
 A single use case slices looks like the following in our codebase:
 
