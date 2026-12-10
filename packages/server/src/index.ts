@@ -91,8 +91,10 @@ async function main(): Promise<void> {
   const analyseMessages = await optionalService('sentiment', buildSentimentDeps);
   const accuracyAnalyzer = await optionalService('accuracy', buildAccuracyAnalyzer);
   const accuracyRepo = buildAccuracyRepository();
-  const simulationRepo = buildSimulationRepository(branchRepo, messageRepoFactory);
-  const ingestor = buildRagIngestor();
+  const simulationRepo = await optionalService('simulation', () =>
+    buildSimulationRepository(branchRepo, messageRepoFactory),
+  );
+  const ingestor = await optionalService('document upload', buildRagIngestor);
   const sentimentRepo = buildSentimentRepository();
   const app = createApp(callRepo, branchRepo, messageRepoFactory, BACKEND, {
     analyseMessages,
