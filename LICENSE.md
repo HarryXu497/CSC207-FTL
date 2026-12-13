@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Harry Xu
+Copyright (c) 2026 Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
 
 Third-Party Component Notice — NRC Valence, Arousal, and Dominance (VAD) Lexicon:
 This repository is licensed under the MIT License, except for the valence scoring
