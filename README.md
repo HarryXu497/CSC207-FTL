@@ -1,4 +1,5 @@
 ### License & Credits
+
 This repository is licensed under the MIT License, except for the valence scoring component, which uses the NRC Valence, Arousal, and Dominance (VAD) Lexicon (This is clearly specified in the source code). The NRC-VAD Lexicon is subject to its own licensing terms, outlined here: https://saifmohammad.com/WebPages/nrc-vad.html.
 As per the terms of use, we formally acknowledge that this application makes use of the NRC-VAD Lexicon (https://saifmohammad.com/WebPages/nrc-vad.html), created by Saif M. Mohammad at the National Research Council Canada (NRC). His Contact: saif.mohammad@nrc-cnrc.gc.ca
 
