@@ -1,3 +1,7 @@
+### License & Credits
+This repository is licensed under the MIT License, except for the valence scoring component, which uses the NRC Valence, Arousal, and Dominance (VAD) Lexicon (This is clearly specified in the source code). The NRC-VAD Lexicon is subject to its own licensing terms, outlined here: https://saifmohammad.com/WebPages/nrc-vad.html.
+As per the terms of use, we formally acknowledge that this application makes use of the NRC-VAD Lexicon (https://saifmohammad.com/WebPages/nrc-vad.html), created by Saif M. Mohammad at the National Research Council Canada (NRC). His Contact: saif.mohammad@nrc-cnrc.gc.ca
+
 # ReCall
 
 A CSC207H1 Fall 2026 Project, for the [Focus in Technology Leadership](https://www.technologyleadershipinitiative.com/), partnered with [**Genesys**](https://www.genesys.com/)
@@ -5,6 +9,8 @@ A CSC207H1 Fall 2026 Project, for the [Focus in Technology Leadership](https://w
 Genesys produces customer experience software that helps contact centers manage everything they could need. The problem domain we were given was to create a software that could help call center agents improve their performance. ReCall does this by simulating customers from agents' past conversations, allowing them to revisit real interactions, identify areas for improvement, and practice alternative responses to moments they found challenging. By grounding training in real calls agents have handled, ReCall provides a more personalized and relevant learning experience than generic training examples.
 
 Built by Shayan Bhatti, Kayla Lin, Cade McNelly, Harry Xu, Caellum Yip Hoi-Lee.
+
+**For CSC207 TAs and Professor:** Click [here](https://drive.google.com/drive/folders/1TSrbbyS9X554y7UoU4XGNAzyd9fk2_1Y?usp=drive_link) for necessary demo credentials.
 
 ## Table of Contents
 
@@ -121,7 +127,7 @@ Restart `npm run dev` after changing `.env` or downloading models.
 
 #### Sentiment analysis setup
 
-Sentiment runs two models locally (GoEmotions and VAD-BERT), so it needs no API key. Install the Hugging Face CLI, then download the models once:
+Sentiment runs two models locally ([GoEmotions](https://huggingface.co/SamLowe/roberta-base-go_emotions) and [VAD-BERT](https://huggingface.co/RobroKools/vad-bert)), so it needs no API key. Install the Hugging Face CLI, then download the models once:
 
 ```bash
 pip install -U huggingface_hub
